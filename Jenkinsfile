@@ -62,7 +62,7 @@ pipeline {
                 echo '[INFO] STAGE: Docker Build'
                 echo '[INFO] Building Docker images for backend and frontend apps...'
                 sh 'docker build -t pixit-backend:latest ./fastapi_backend'
-                sh 'docker build -t pixit-frontend:latest ./frontend'
+                sh 'docker build --build-arg VITE_API_URL=http://localhost:30002 -t pixit-frontend:latest ./frontend'
             }
         }
 
@@ -110,7 +110,7 @@ pipeline {
                 
                 // Copy mounted host kubeconfig and rewrite localhost references to host.docker.internal for container networking
                 sh 'mkdir -p .kube'
-                sh 'if [ -f /root/.kube/config ]; then cat /root/.kube/config | sed "s/127.0.0.1:/host.docker.internal:/g" > .kube/config; else echo "[WARNING] Host kubeconfig not found at /root/.kube/config"; fi'
+                sh 'if [ -f /root/.kube/config ]; then cat /root/.kube/config | sed -e "s/127.0.0.1:/host.docker.internal:/g" -e "s/localhost:/host.docker.internal:/g" > .kube/config; else echo "[WARNING] Host kubeconfig not found at /root/.kube/config"; fi'
                 
                 // If a local kubeconfig was successfully generated, deploy to local Kubernetes
                 sh '''

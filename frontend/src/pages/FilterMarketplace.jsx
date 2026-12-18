@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Sparkles, Heart, Zap, ArrowRight, Eye } from 'lucide-react';
+import { Search, Sparkles, Heart, Zap, ArrowRight } from 'lucide-react';
 
 const FILTERS = [
   {

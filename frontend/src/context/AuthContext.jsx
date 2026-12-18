@@ -92,11 +92,22 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      refreshProfile();
-    } else {
-      setProfile(null);
-    }
+    let active = true;
+    const syncProfile = async () => {
+      if (!user) {
+        if (active) setProfile(null);
+        return;
+      }
+      try {
+        const { api } = await import('../services/api');
+        const data = await api.getProfile();
+        if (active) setProfile(data);
+      } catch (err) {
+        console.error("Failed to fetch user profile", err);
+      }
+    };
+    syncProfile();
+    return () => { active = false; };
   }, [user]);
 
   return (

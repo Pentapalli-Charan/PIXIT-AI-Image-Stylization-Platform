@@ -1,5 +1,3 @@
-import React from 'react';
-
 const CATEGORIES = {
   Artistic: [
     { id: 'cartoon', label: '🎨 Cartoon', desc: 'Crisp borders & flat colors' },

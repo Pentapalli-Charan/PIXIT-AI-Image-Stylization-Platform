@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 const BeforeAfterSlider = ({ beforeImage, afterImage, height = "h-[450px]" }) => {
   const [sliderPosition, setSliderPosition] = useState(50); // percentage (0 - 100)
+  const [containerWidth, setContainerWidth] = useState(null);
   const containerRef = useRef(null);
   const isDragging = useRef(false);
 
@@ -29,11 +30,15 @@ const BeforeAfterSlider = ({ beforeImage, afterImage, height = "h-[450px]" }) =>
     isDragging.current = true;
   };
 
-  const handleMouseUp = () => {
-    isDragging.current = false;
-  };
-
   useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.getBoundingClientRect().width);
+      }
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+
     const handleGlobalMouseUp = () => {
       isDragging.current = false;
     };
@@ -42,6 +47,7 @@ const BeforeAfterSlider = ({ beforeImage, afterImage, height = "h-[450px]" }) =>
     window.addEventListener('touchend', handleGlobalMouseUp);
 
     return () => {
+      window.removeEventListener('resize', updateWidth);
       window.removeEventListener('mouseup', handleGlobalMouseUp);
       window.removeEventListener('touchend', handleGlobalMouseUp);
     };
@@ -73,7 +79,7 @@ const BeforeAfterSlider = ({ beforeImage, afterImage, height = "h-[450px]" }) =>
           src={beforeImage} 
           alt="Original Input" 
           className="absolute inset-0 w-full h-full object-cover"
-          style={{ width: containerRef.current?.getBoundingClientRect().width || '100%' }}
+          style={{ width: containerWidth || '100%' }}
           draggable="false"
         />
       </div>

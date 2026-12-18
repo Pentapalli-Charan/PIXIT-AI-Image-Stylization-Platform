@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { History, Eye, EyeOff, Trash2, Download, ExternalLink, Sparkles, AlertCircle, Heart, Image as ImageIcon } from 'lucide-react';
+import { History, Eye, EyeOff, Trash2, Download, ExternalLink, Sparkles, AlertCircle, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const UserHistory = () => {
@@ -15,28 +15,29 @@ const UserHistory = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [visibilityLoadingId, setVisibilityLoadingId] = useState(null);
 
-  const fetchHistory = async () => {
-    if (!user) return;
-    setLoading(true);
-    setError(null);
-    try {
-      if (activeTab === 'library') {
-        const data = await api.getHistory();
-        setProjects(data);
-      } else {
-        const data = await api.getFavorites();
-        setFavorites(data);
-      }
-    } catch (err) {
-      console.error(err);
-      setError("Failed to fetch elements from the cloud database.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchHistory();
+    let active = true;
+    const loadHistory = async () => {
+      if (!user) return;
+      setLoading(true);
+      setError(null);
+      try {
+        if (activeTab === 'library') {
+          const data = await api.getHistory();
+          if (active) setProjects(data);
+        } else {
+          const data = await api.getFavorites();
+          if (active) setFavorites(data);
+        }
+      } catch (err) {
+        console.error(err);
+        if (active) setError("Failed to fetch elements from the cloud database.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadHistory();
+    return () => { active = false; };
   }, [user, activeTab]);
 
   const handleDeleteProject = async (projectId) => {
@@ -45,7 +46,7 @@ const UserHistory = () => {
     try {
       await api.deleteProject(projectId);
       setProjects(projects.filter(p => p.project_id !== projectId));
-    } catch (err) {
+    } catch {
       alert("Failed to delete project.");
     } finally {
       setDeletingId(null);
@@ -64,7 +65,7 @@ const UserHistory = () => {
           )
         }))
       );
-    } catch (err) {
+    } catch {
       alert("Failed to update visibility settings.");
     } finally {
       setVisibilityLoadingId(null);
@@ -75,7 +76,7 @@ const UserHistory = () => {
     try {
       await api.unlikeStylization(stylizationId);
       setFavorites(favorites.filter(fav => fav.stylization_id !== stylizationId));
-    } catch (err) {
+    } catch {
       alert("Failed to unlike design.");
     }
   };

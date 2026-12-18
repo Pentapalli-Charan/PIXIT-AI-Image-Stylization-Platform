@@ -8,7 +8,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen relative overflow-hidden bg-black text-white flex flex-col justify-between">
+      <div className="min-h-screen relative overflow-hidden bg-[var(--bg-color)] text-[var(--text-color)] flex flex-col justify-between transition-colors duration-200">
         {/* Grid Background */}
         <div className="absolute inset-0 pointer-events-none z-[-1]" 
              style={{
@@ -52,6 +52,7 @@ function App() {
                   <UserProfile />
                 </ProtectedRoute>
               } />
+              <Route path="*" element={<Landing />} />
             </Routes>
           </main>
         </div>

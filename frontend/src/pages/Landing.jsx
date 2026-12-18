@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { BeforeAfterSlider } from '../components';
 import { Sparkles, Zap, Image, History, Shield, Globe, ArrowRight, Star } from 'lucide-react';
@@ -166,18 +165,18 @@ const Landing = () => {
               Most Popular
             </span>
             <div>
-              <h3 className="text-xl font-extrabold text-white mb-2">Pro Creator</h3>
+              <h3 className="text-xl font-extrabold text-white mb-2">Pro</h3>
               <p className="text-gray-400 text-sm mb-6">Unleash advanced styling</p>
-              <div className="text-3xl font-black mb-6">$12 <span className="text-sm font-normal text-gray-400">/ month</span></div>
+              <div className="text-3xl font-black mb-6">$15 <span className="text-sm font-normal text-gray-400">/ month</span></div>
               <ul className="space-y-3.5 mb-8">
                 <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ Full standard filter collection</li>
                 <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ Unlimited projects history</li>
                 <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ Adjust intensity & details</li>
                 <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ GrabCut subject isolation</li>
-                <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ High-definition WebP downloads</li>
+                <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ High-definition 4K downloads</li>
               </ul>
             </div>
-            <Link to="/workspace" className="w-full py-3 bg-[var(--pixit-primary)] text-black font-extrabold text-center rounded-xl hover:shadow-[0_6px_20px_rgba(182,255,0,0.3)] transition cursor-pointer">
+            <Link to="/pricing" className="w-full py-3 bg-[var(--pixit-primary)] text-black font-extrabold text-center rounded-xl hover:shadow-[0_6px_20px_rgba(182,255,0,0.3)] transition cursor-pointer">
               Go Pro
             </Link>
           </div>
@@ -185,19 +184,19 @@ const Landing = () => {
           {/* Enterprise Studio Tier */}
           <div className="bg-[#111115] border border-white/10 rounded-2xl p-8 flex flex-col justify-between hover:-translate-y-1 transition duration-300">
             <div>
-              <h3 className="text-xl font-extrabold text-white mb-2">Studio Elite</h3>
+              <h3 className="text-xl font-extrabold text-white mb-2">Enterprise</h3>
               <p className="text-gray-500 text-sm mb-6">For professional agencies</p>
-              <div className="text-3xl font-black mb-6">$39 <span className="text-sm font-normal text-gray-500">/ month</span></div>
+              <div className="text-3xl font-black mb-6">$49 <span className="text-sm font-normal text-gray-500">/ month</span></div>
               <ul className="space-y-3.5 mb-8">
-                <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Everything in Pro Creator</li>
+                <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Everything in Pro</li>
                 <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Bulk image processing API</li>
                 <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Ultra-HD lossless exports</li>
                 <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Priority server rendering</li>
-                <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Custom watermark protection</li>
+                <li className="text-gray-400 text-sm flex items-center gap-2.5">✓ Commercial use license</li>
               </ul>
             </div>
-            <Link to="/workspace" className="w-full py-3 bg-white/10 text-white font-bold text-center rounded-xl hover:bg-white/20 transition cursor-pointer">
-              Contact Sales
+            <Link to="/pricing" className="w-full py-3 bg-white/10 text-white font-bold text-center rounded-xl hover:bg-white/20 transition cursor-pointer">
+              View Plans
             </Link>
           </div>
         </div>

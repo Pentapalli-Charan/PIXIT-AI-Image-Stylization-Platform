@@ -188,6 +188,30 @@ export const api = {
     return request('/upload/favorites');
   },
 
+  getSubscription: async () => {
+    return request('/payment/subscription');
+  },
+
+  createCheckoutSession: async (planName, billingCycle) => {
+    return request('/payment/checkout-session', {
+      method: 'POST',
+      body: JSON.stringify({ plan_name: planName, billing_cycle: billingCycle })
+    });
+  },
+
+  verifyPayment: async (sessionId, planName, billingCycle) => {
+    return request('/payment/verify', {
+      method: 'POST',
+      body: JSON.stringify({ session_id: sessionId, plan_name: planName, billing_cycle: billingCycle })
+    });
+  },
+
+  cancelSubscription: async () => {
+    return request('/payment/cancel', {
+      method: 'POST'
+    });
+  },
+
   uploadBatch: async (files, style, settings = null) => {
     const formData = new FormData();
     files.forEach(file => {

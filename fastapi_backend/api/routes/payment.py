@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from fastapi import APIRouter, Depends, HTTPException, Request, Body
 from sqlalchemy.orm import Session
 import os
 import datetime
@@ -58,12 +58,18 @@ def get_subscription(
 
 @router.post("/checkout-session")
 def create_checkout_session(
+    request: Request,
     plan_name: str = Body(..., embed=True),
     billing_cycle: str = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     stripe_key = os.environ.get("STRIPE_SECRET_KEY")
+    frontend_url = (
+        os.environ.get("FRONTEND_URL")
+        or request.headers.get("origin")
+        or "http://localhost:3000"
+    ).rstrip("/")
     
     # SaaS Plans pricing tier definition
     prices = {
@@ -97,8 +103,8 @@ def create_checkout_session(
                     'quantity': 1,
                 }],
                 mode='subscription',
-                success_url="http://localhost:30001/payment-success?session_id={CHECKOUT_SESSION_ID}&plan=" + plan_name + "&cycle=" + billing_cycle,
-                cancel_url="http://localhost:30001/payment-failed",
+                success_url=f"{frontend_url}/payment-success?session_id={{CHECKOUT_SESSION_ID}}&plan={plan_name}&cycle={billing_cycle}",
+                cancel_url=f"{frontend_url}/payment-failed",
                 client_reference_id=str(current_user.id),
                 customer_email=current_user.email
             )
@@ -110,7 +116,7 @@ def create_checkout_session(
     # Mock checkout flow url
     return {
         "url": f"/checkout?plan={plan_name}&cycle={billing_cycle}",
-        "is_mock": true
+        "is_mock": True
     }
 
 @router.post("/verify")
@@ -127,9 +133,44 @@ def verify_payment(
         "Pro": {"monthly": 1500, "yearly": 12000},
         "Enterprise": {"monthly": 4900, "yearly": 39900}
     }
-    amount = prices.get(plan_name, {}).get(billing_cycle, 0)
-    
-    sub = db.query(Subscription).filter(Subscription.user_id == current_user.id).first()
+    if plan_name not in prices or billing_cycle not in ["monthly", "yearly"]:
+        raise HTTPException(status_code=400, detail="Invalid plan name or billing cycle")
+    amount = prices[plan_name][billing_cycle]
+
+    invoice_id = (
+        f"in_stripe_{session_id[-12:]}"
+        if session_id.startswith("cs_")
+        else f"in_mock_{session_id or int(datetime.datetime.now().timestamp())}"
+    )
+
+    # Idempotency: avoid duplicate billing records if verify is called twice for the same session
+    existing_history = db.query(BillingHistory).filter(
+        BillingHistory.user_id == current_user.id,
+        BillingHistory.stripe_invoice_id == invoice_id
+    ).first()
+    existing_sub = db.query(Subscription).filter(Subscription.user_id == current_user.id).first()
+    if existing_history and existing_sub:
+        return {
+            "status": "success",
+            "plan_name": existing_sub.plan_name,
+            "current_period_end": existing_sub.current_period_end.isoformat() if existing_sub.current_period_end else None
+        }
+
+    if session_id.startswith("cs_") and stripe_key and stripe:
+        stripe.api_key = stripe_key
+        try:
+            session = stripe.checkout.Session.retrieve(session_id)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Stripe verification failure: {e}")
+        if getattr(session, "payment_status", None) != "paid":
+            raise HTTPException(status_code=402, detail="Payment has not been completed")
+        stripe_sub_id = session.subscription
+        stripe_cust_id = session.customer
+    else:
+        stripe_sub_id = f"sub_mock_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+        stripe_cust_id = f"cus_mock_{current_user.id}"
+
+    sub = existing_sub
     if not sub:
         sub = Subscription(user_id=current_user.id)
         db.add(sub)
@@ -137,21 +178,11 @@ def verify_payment(
     sub.plan_name = plan_name
     sub.billing_cycle = billing_cycle
     sub.status = "active"
+    sub.stripe_subscription_id = stripe_sub_id
+    sub.stripe_customer_id = stripe_cust_id
     
     days = 30 if billing_cycle == "monthly" else 365
     sub.current_period_end = datetime.datetime.now() + datetime.timedelta(days=days)
-    
-    if stripe_key and stripe and session_id.startswith("cs_"):
-        stripe.api_key = stripe_key
-        try:
-            session = stripe.checkout.Session.retrieve(session_id)
-            sub.stripe_subscription_id = session.subscription
-            sub.stripe_customer_id = session.customer
-        except Exception as e:
-            print(f"Stripe verification failure: {e}")
-    else:
-        sub.stripe_subscription_id = f"sub_mock_{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
-        sub.stripe_customer_id = f"cus_mock_{current_user.id}"
         
     # Register billing transaction receipt
     history = BillingHistory(
@@ -161,7 +192,7 @@ def verify_payment(
         status="paid",
         plan_name=plan_name,
         billing_cycle=billing_cycle,
-        stripe_invoice_id=f"in_mock_{datetime.datetime.now().strftime('%s')}" if not session_id.startswith("cs_") else f"in_stripe_{session_id[-8:]}"
+        stripe_invoice_id=invoice_id
     )
     db.add(history)
     db.commit()

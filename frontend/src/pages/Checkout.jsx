@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { Lock, ArrowLeft, CreditCard, Check, AlertCircle, RefreshCw } from 'lucide-react';
 
 const Checkout = () => {
@@ -101,25 +102,18 @@ const Checkout = () => {
     // Step 3: Server validation
     setCheckoutStep('Processing Sandbox Transaction...');
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/verify`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.token}`
-        },
-        body: JSON.stringify({
-          session_id: `cs_mock_${Math.random().toString(36).substring(7)}`,
-          plan_name: plan,
-          billing_cycle: cycle
-        })
-      });
-
-      if (!response.ok) throw new Error("Verification failed");
+      const data = await api.verifyPayment(
+        `mock_${Math.random().toString(36).substring(2, 10)}`,
+        plan,
+        cycle
+      );
       
       setCheckoutStep('Confirming Order Receipt...');
       await new Promise((resolve) => setTimeout(resolve, 600));
 
-      navigate(`/payment-success?plan=${plan}&cycle=${cycle}`);
+      navigate(`/payment-success?plan=${plan}&cycle=${cycle}`, {
+        state: { verified: true, verificationData: data }
+      });
     } catch (err) {
       console.error(err);
       navigate('/payment-failed');

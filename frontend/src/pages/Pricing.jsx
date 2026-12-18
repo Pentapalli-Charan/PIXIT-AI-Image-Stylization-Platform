@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { Check, Sparkles, Zap, Shield, HelpCircle, ArrowRight } from 'lucide-react';
 
 const Pricing = () => {
@@ -87,27 +88,14 @@ const Pricing = () => {
 
     setLoadingPlan(plan.name);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/checkout-session`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.token}`
-        },
-        body: JSON.stringify({
-          plan_name: plan.name,
-          billing_cycle: billingCycle
-        })
-      });
-
-      if (!response.ok) throw new Error("Failed to create checkout session");
-      const data = await response.json();
+      const data = await api.createCheckoutSession(plan.name, billingCycle);
       
       if (data.is_mock) {
         // Local checkout route
         navigate(data.url);
       } else {
         // External Stripe redirection
-        window.location.href = data.url;
+        window.location.assign(data.url);
       }
     } catch (err) {
       console.error(err);

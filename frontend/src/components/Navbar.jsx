@@ -1,11 +1,12 @@
 import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Sparkles, Image, History, User as UserIcon, LogOut, Sliders } from 'lucide-react';
+import { Image, History, User as UserIcon, LogOut, Sliders, Menu, X } from 'lucide-react';
 
 const Navbar = () => {
   const { user, setIsAuthModalOpen, logout } = useAuth();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   const handleLogout = (e) => {
     e.preventDefault();
@@ -40,17 +41,17 @@ const Navbar = () => {
       <div className="max-w-6xl mx-auto flex items-center justify-between bg-[#111115]/80 rounded-2xl px-6 py-3 border border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-md">
         
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 select-none cursor-pointer">
+        <Link to="/" className="flex items-center gap-2 select-none cursor-pointer shrink-0">
           <svg width="74" height="28" viewBox="0 0 105 40" style={{ verticalAlign: 'middle' }}>
               <text x="0" y="32" fontFamily="'Inter', sans-serif" fontWeight="900" fontSize="34" letterSpacing="-3">
-                  <tspan fill="var(--pixit-primary)">PIX</tspan><tspan fill="#FFFFFF">IT</tspan>
+                  <tspan fill="var(--pixit-primary)">PIX</tspan><tspan fill="var(--text-color)">IT</tspan>
               </text>
               <circle cx="86" cy="30" r="5" fill="var(--pixit-primary)"/>
           </svg>
         </Link>
 
         {/* Nav Links */}
-        <div className="hidden md:flex gap-3 items-center">
+        <div className="hidden lg:flex gap-2 items-center">
           <NavLink to="/" className={linkClass}>
             <span>🚀</span> Home
           </NavLink>
@@ -105,24 +106,60 @@ const Navbar = () => {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button 
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-5 py-2.5 rounded-xl font-black hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(217,72,15,0.4)] transition cursor-pointer text-xs uppercase"
+                className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 py-2 rounded-xl font-black hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(217,72,15,0.4)] transition cursor-pointer text-xs uppercase whitespace-nowrap"
               >
                 Login
               </button>
               <Link 
                 to="/workspace"
-                className="bg-slate-900 border border-slate-800 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition cursor-pointer text-xs"
+                className="bg-slate-900 border border-slate-800 text-white px-4 py-2 rounded-xl font-bold hover:bg-slate-800 transition cursor-pointer text-xs whitespace-nowrap"
               >
                 ✨ Try Free
               </Link>
             </div>
           )}
+
+          {/* Mobile / Tablet Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(prev => !prev)}
+            className="lg:hidden p-2 rounded-xl border border-slate-800 text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer"
+            aria-label="Toggle Navigation Menu"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile / Tablet Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden max-w-6xl mx-auto mt-2 bg-[#111115]/95 rounded-2xl p-4 border border-slate-800 shadow-xl backdrop-blur-md flex flex-col gap-2">
+          <NavLink to="/" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+            <span>🚀</span> Home
+          </NavLink>
+          <NavLink to="/marketplace" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+            <span>🛒</span> Marketplace
+          </NavLink>
+          <NavLink to="/workspace" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+            <Sliders className="w-4 h-4" /> Editor
+          </NavLink>
+          <NavLink to="/gallery" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+            <Image className="w-4 h-4" /> Community
+          </NavLink>
+          <NavLink to="/pricing" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+            <span>💎</span> Pricing
+          </NavLink>
+          {user && (
+            <NavLink to="/history" onClick={() => setMobileMenuOpen(false)} className={linkClass}>
+              <History className="w-4 h-4" /> Saved Library
+            </NavLink>
+          )}
+        </div>
+      )}
     </div>
   );
 };

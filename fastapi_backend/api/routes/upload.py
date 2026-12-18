@@ -9,6 +9,13 @@ import os
 
 router = APIRouter()
 
+def _is_active_premium(user: User) -> bool:
+    return bool(
+        user.subscription
+        and user.subscription.plan_name != "Free"
+        and user.subscription.status == "active"
+    )
+
 def map_prompt_to_style(prompt: str, default_style: str) -> str:
     if not prompt:
         return default_style
@@ -52,11 +59,11 @@ async def upload_image(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    if not image.content_type.startswith("image/"):
+    if not image.content_type or not image.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="File provided is not an image")
 
     # Credit system verification
-    is_premium = current_user.subscription and current_user.subscription.plan_name != "Free"
+    is_premium = _is_active_premium(current_user)
     if current_user.credits <= 0 and not is_premium:
         raise HTTPException(
             status_code=402, 
@@ -140,7 +147,7 @@ async def restylize_project(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    is_premium = current_user.subscription and current_user.subscription.plan_name != "Free"
+    is_premium = _is_active_premium(current_user)
     if current_user.credits <= 0 and not is_premium:
         raise HTTPException(status_code=402, detail="Credit depletion!")
 
@@ -208,6 +215,8 @@ async def restylize_project(
             "credits_remaining": current_user.credits,
             "total_generations": current_user.total_generations
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -223,7 +232,7 @@ async def upload_batch_images(
     if len(images) > 5:
         raise HTTPException(status_code=400, detail="Maximum batch size is 5 images")
         
-    is_premium = current_user.subscription and current_user.subscription.plan_name != "Free"
+    is_premium = _is_active_premium(current_user)
     needed_credits = len(images)
     
     if current_user.credits < needed_credits and not is_premium:
@@ -238,7 +247,7 @@ async def upload_batch_images(
             
     results = []
     for image in images:
-        if not image.content_type.startswith("image/"):
+        if not image.content_type or not image.content_type.startswith("image/"):
             continue
             
         try:
@@ -457,7 +466,19 @@ def delete_project(
     project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found or access denied")
-        
+
+    # Clean up local upload files for this project and its stylizations
+    urls_to_remove = [project.original_url] + [s.processed_url for s in (project.stylizations or [])]
+    for url in urls_to_remove:
+        if url and "/static/" in url:
+            filename = url.split("/static/")[-1]
+            file_path = os.path.join("uploads", filename)
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except OSError:
+                    pass
+
     db.delete(project)
     db.commit()
     return {"message": "Project deleted successfully"}

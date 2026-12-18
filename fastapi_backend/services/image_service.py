@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from fastapi import UploadFile, Request
+from fastapi.concurrency import run_in_threadpool
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -46,8 +47,10 @@ class ImageService:
         elif len(img.shape) == 2:
             img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
 
-        # Apply image processing style
-        processed_img = ImageService.apply_filter(img, style, has_alpha, alpha_channel, settings)
+        # Apply image processing style in threadpool to avoid blocking the event loop
+        processed_img = await run_in_threadpool(
+            ImageService.apply_filter, img, style, has_alpha, alpha_channel, settings
+        )
 
         # Save processed file
         processed_ext = "png" if (style == "background_removal" or has_alpha) else "jpg"
@@ -183,13 +186,11 @@ class ImageService:
             ])
             sepia = cv2.transform(img, sepia_matrix)
             rows, cols = img.shape[:2]
-            mask = np.zeros((rows, cols))
-            for i in range(rows):
-                for j in range(cols):
-                    dist = np.sqrt((i - rows/2)**2 + (j - cols/2)**2)
-                    max_dist = np.sqrt((rows/2)**2 + (cols/2)**2)
-                    mask[i, j] = 1.0 - (dist / max_dist) * 0.45 * intensity
-            processed = (sepia * mask[:, :, np.newaxis]).astype(np.uint8)
+            y_idx, x_idx = np.ogrid[:rows, :cols]
+            dist = np.sqrt((y_idx - rows / 2) ** 2 + (x_idx - cols / 2) ** 2)
+            max_dist = np.sqrt((rows / 2) ** 2 + (cols / 2) ** 2) or 1.0
+            mask = 1.0 - (dist / max_dist) * 0.45 * intensity
+            processed = np.clip(sepia * mask[:, :, np.newaxis], 0, 255).astype(np.uint8)
 
         elif style == "cinematic":
             # High dramatic contrast lut + cool teal shadows and warm highlights
@@ -281,6 +282,12 @@ class ImageService:
 
         # Re-attach alpha channel if it existed originally (and was not removed by background removal)
         if has_alpha and style != "background_removal":
+            if processed.shape[:2] != alpha_channel.shape[:2]:
+                alpha_channel = cv2.resize(
+                    alpha_channel,
+                    (processed.shape[1], processed.shape[0]),
+                    interpolation=cv2.INTER_LANCZOS4,
+                )
             processed = cv2.cvtColor(processed, cv2.COLOR_BGR2BGRA)
             processed[:, :, 3] = alpha_channel
 

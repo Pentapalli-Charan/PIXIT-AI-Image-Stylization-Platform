@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
 import { CheckCircle, ArrowRight, Loader } from 'lucide-react';
 
 const PaymentSuccess = () => {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [verifying, setVerifying] = useState(true);
-  const [successInfo, setSuccessInfo] = useState(null);
+  const [verifying, setVerifying] = useState(() => !location.state?.verified);
+  const [successInfo, setSuccessInfo] = useState(() => location.state?.verificationData || null);
 
   // Parse params
   const params = new URLSearchParams(location.search);
@@ -17,24 +18,11 @@ const PaymentSuccess = () => {
   const cycle = params.get('cycle') || 'monthly';
 
   useEffect(() => {
+    if (location.state?.verified) return;
     const verifyTransaction = async () => {
       if (!user) return;
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/verify`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${user.token}`
-          },
-          body: JSON.stringify({
-            session_id: sessionId,
-            plan_name: plan,
-            billing_cycle: cycle
-          })
-        });
-
-        if (!response.ok) throw new Error("Verification failed");
-        const data = await response.json();
+        const data = await api.verifyPayment(sessionId, plan, cycle);
         setSuccessInfo(data);
       } catch (err) {
         console.error("Verification error:", err);
@@ -44,7 +32,7 @@ const PaymentSuccess = () => {
     };
 
     verifyTransaction();
-  }, [user, sessionId, plan, cycle]);
+  }, [user, sessionId, plan, cycle, location.state]);
 
   if (verifying) {
     return (

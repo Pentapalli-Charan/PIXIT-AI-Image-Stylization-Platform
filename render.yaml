@@ -14,7 +14,9 @@ services:
           name: pixit-db
           property: connectionString
       - key: ALLOWED_ORIGINS
-        value: '["*"]' # In production, restrict this to your frontend URL
+        value: '["https://pixit-frontend.onrender.com"]' # Restrict to live frontend URL
+      - key: FRONTEND_URL
+        value: 'https://pixit-frontend.onrender.com'
       - key: SECRET_KEY
         generateValue: true
 

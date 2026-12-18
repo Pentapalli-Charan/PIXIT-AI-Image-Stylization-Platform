@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { UploadZone, StyleSelector, BeforeAfterSlider } from '../components';
-import { Sliders, Download, Share2, RefreshCw, AlertCircle, Sparkles, Check, Trash2, ArrowLeft, MessageSquare, Send, X, Layers, Image as ImageIcon } from 'lucide-react';
+import { Sliders, Download, Share2, RefreshCw, AlertCircle, Sparkles, Check, MessageSquare, Send, X, Layers, Image as ImageIcon } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 const Workspace = () => {
@@ -13,14 +13,14 @@ const Workspace = () => {
   const batchFileInputRef = useRef(null);
 
   // Core state
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(() => (location.state?.originalUrl ? "remote" : null));
+  const [previewUrl, setPreviewUrl] = useState(() => location.state?.originalUrl || null);
   const [processedUrl, setProcessedUrl] = useState(null);
-  const [projectId, setProjectId] = useState(null);
+  const [projectId, setProjectId] = useState(() => location.state?.projectId || null);
   const [stylizationId, setStylizationId] = useState(null);
   
   // Settings & Filter states
-  const [style, setStyle] = useState('cartoon');
+  const [style, setStyle] = useState(() => location.state?.tryStyle || 'cartoon');
   const [intensity, setIntensity] = useState(0.5);
   const [contrast, setContrast] = useState(1.0);
   const [brightness, setBrightness] = useState(0);
@@ -59,37 +59,15 @@ const Workspace = () => {
   ]);
   const [chatInput, setChatInput] = useState('');
 
-  // Auto load state from location (if user clicked "Try Style" from gallery/marketplace)
-  useEffect(() => {
-    if (location.state) {
-      if (location.state.tryStyle) {
-        setStyle(location.state.tryStyle);
-        showToast(`Preselected filter style: ${location.state.tryStyle}`, 'success');
-      }
-      if (location.state.originalUrl) {
-        setPreviewUrl(location.state.originalUrl);
-        setSelectedFile("remote");
-      }
-      if (location.state.projectId) {
-        setProjectId(location.state.projectId);
-      }
-    }
-  }, [location.state]);
-
   // Simulate progress bar on processing
   useEffect(() => {
-    let interval;
-    if (isProcessing) {
-      setProgress(5);
-      interval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 90) return prev;
-          return prev + Math.floor(Math.random() * 15) + 5;
-        });
-      }, 300);
-    } else {
-      setProgress(0);
-    }
+    if (!isProcessing) return;
+    const interval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) return prev;
+        return Math.max(5, prev + Math.floor(Math.random() * 15) + 5);
+      });
+    }, 300);
     return () => clearInterval(interval);
   }, [isProcessing]);
 
@@ -159,6 +137,12 @@ const Workspace = () => {
       let data;
       if (projectId && selectedFile === "remote") {
         data = await api.restylizeProject(projectId, style, settings, prompt, tags);
+      } else if (selectedFile === "remote" && previewUrl) {
+        const remoteResp = await fetch(previewUrl);
+        if (!remoteResp.ok) throw new Error("Failed to load remote image for stylization.");
+        const blob = await remoteResp.blob();
+        const remoteFile = new File([blob], "gallery_source.jpg", { type: blob.type || "image/jpeg" });
+        data = await api.uploadImage(remoteFile, style, settings, prompt, tags);
       } else {
         data = await api.uploadImage(selectedFile, style, settings, prompt, tags);
       }
@@ -221,7 +205,7 @@ const Workspace = () => {
       const msg = data.is_public ? "Added to public community showcase!" : "Removed from community showcase!";
       setSuccessMsg(msg);
       showToast(msg, "success");
-    } catch (err) {
+    } catch {
       setError("Failed to update visibility settings.");
     } finally {
       setIsSaving(false);

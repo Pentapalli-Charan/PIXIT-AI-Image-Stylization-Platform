@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { User, Shield, CreditCard, LogOut, Check, ArrowLeft, Loader, AlertCircle, HelpCircle, Activity } from 'lucide-react';
+import { User, CreditCard, LogOut, Check, ArrowLeft, Loader, AlertCircle, Activity } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const AVATAR_PRESETS = [
@@ -16,7 +16,6 @@ const UserProfile = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
-  const [emailNotification, setEmailNotification] = useState(true);
   const [successMsg, setSuccessMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -29,27 +28,22 @@ const UserProfile = () => {
 
   // Initialize fields once profile loads
   useEffect(() => {
-    if (profile) {
+    if (!profile) return;
+    const id = setTimeout(() => {
       setUsername(profile.username || '');
       setEmail(profile.email || '');
       setAvatarUrl(profile.avatar_url || '🔮');
-    }
+    }, 0);
+    return () => clearTimeout(id);
   }, [profile]);
 
   useEffect(() => {
     const fetchSubscription = async () => {
       if (!user) return;
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/subscription`, {
-          headers: {
-            'Authorization': `Bearer ${user.token}`
-          }
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setSubData(data.subscription);
-          setBillingHistory(data.billing_history);
-        }
+        const data = await api.getSubscription();
+        setSubData(data.subscription);
+        setBillingHistory(data.billing_history);
       } catch (err) {
         console.error("Failed to load subscription details:", err);
       } finally {
@@ -81,26 +75,11 @@ const UserProfile = () => {
     if (!window.confirm("Are you sure you want to cancel your premium subscription? You will retain access until the end of your current cycle.")) return;
     setCanceling(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/cancel`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${user.token}`
-        }
-      });
-      if (response.ok) {
-        setSuccessMsg("Your premium subscription has been canceled.");
-        // Refresh
-        const refreshResponse = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/payment/subscription`, {
-          headers: {
-            'Authorization': `Bearer ${user.token}`
-          }
-        });
-        if (refreshResponse.ok) {
-          const data = await refreshResponse.json();
-          setSubData(data.subscription);
-        }
-        refreshProfile();
-      }
+      await api.cancelSubscription();
+      setSuccessMsg("Your premium subscription has been canceled.");
+      const data = await api.getSubscription();
+      setSubData(data.subscription);
+      refreshProfile();
     } catch (err) {
       console.error(err);
     } finally {
