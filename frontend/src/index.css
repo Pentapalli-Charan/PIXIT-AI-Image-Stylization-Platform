@@ -26,6 +26,7 @@
 
 /* Overrides for Light Mode */
 .light .bg-\[\#111115\], 
+.light .bg-\[\#111115\]\/50,
 .light .bg-\[\#111115\]\/80,
 .light .bg-\[\#111115\]\/90,
 .light .bg-\[\#111115\]\/95 {
@@ -41,6 +42,11 @@
 .light .text-white,
 .light .text-gray-100 {
   color: var(--text-color) !important;
+}
+
+.light .text-gray-200,
+.light .text-gray-300 {
+  color: #334155 !important;
 }
 
 .light .text-gray-400,

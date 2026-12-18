@@ -37,8 +37,8 @@ const Navbar = () => {
     }`;
 
   return (
-    <div className="fixed top-0 left-0 w-full z-50 p-4">
-      <div className="max-w-6xl mx-auto flex items-center justify-between bg-[#111115]/80 rounded-2xl px-6 py-3 border border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-md">
+    <div className="fixed top-0 left-0 w-full z-50 p-2 sm:p-4">
+      <div className="max-w-6xl mx-auto flex items-center justify-between bg-[#111115]/80 rounded-2xl px-3 sm:px-6 py-2.5 sm:py-3 border border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-md">
         
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 select-none cursor-pointer shrink-0">
@@ -116,7 +116,7 @@ const Navbar = () => {
               </button>
               <Link 
                 to="/workspace"
-                className="bg-slate-900 border border-slate-800 text-white px-4 py-2 rounded-xl font-bold hover:bg-slate-800 transition cursor-pointer text-xs whitespace-nowrap"
+                className="hidden sm:inline-flex bg-slate-900 border border-slate-800 text-white px-4 py-2 rounded-xl font-bold hover:bg-slate-800 transition cursor-pointer text-xs whitespace-nowrap"
               >
                 ✨ Try Free
               </Link>
