@@ -9,6 +9,7 @@ pydantic-settings
 email-validator
 prometheus-fastapi-instrumentator
 psycopg2-binary
+psycopg[binary]
 opencv-python-headless
 numpy
 Pillow
