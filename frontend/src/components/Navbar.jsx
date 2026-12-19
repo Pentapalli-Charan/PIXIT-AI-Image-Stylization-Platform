@@ -110,7 +110,7 @@ const Navbar = () => {
               <button 
                 type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 py-2 rounded-xl font-black hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(217,72,15,0.4)] transition cursor-pointer text-xs uppercase whitespace-nowrap"
+                className="bg-gradient-to-r from-indigo-500 to-violet-500 text-white px-4 py-2 rounded-xl font-bold hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(99,102,241,0.35)] transition cursor-pointer text-xs uppercase whitespace-nowrap btn-primary-solid"
               >
                 Login
               </button>

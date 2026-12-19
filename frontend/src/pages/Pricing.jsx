@@ -53,7 +53,7 @@ const Pricing = () => {
         'Dedicated processing node'
       ],
       cta: 'Upgrade to Pro',
-      color: 'border-[var(--pixit-primary)] bg-[var(--pixit-primary)]/5 shadow-[0_0_30px_rgba(182,255,0,0.05)]'
+      color: 'border-[var(--pixit-primary)] bg-[var(--pixit-primary)]/5 shadow-[0_0_30px_rgba(99,102,241,0.05)]'
     },
     {
       name: 'Enterprise',
@@ -123,7 +123,7 @@ const Pricing = () => {
             onClick={() => setBillingCycle('monthly')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
               billingCycle === 'monthly'
-                ? 'bg-[var(--pixit-primary)] text-black'
+                ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -133,7 +133,7 @@ const Pricing = () => {
             onClick={() => setBillingCycle('yearly')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               billingCycle === 'yearly'
-                ? 'bg-[var(--pixit-primary)] text-black'
+                ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -150,7 +150,7 @@ const Pricing = () => {
             className={`relative rounded-3xl border p-8 flex flex-col justify-between transition-all duration-300 transform hover:-translate-y-1.5 select-none ${plan.color}`}
           >
             {plan.popular && (
-              <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[var(--pixit-primary)] text-black text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-[0_4px_12px_rgba(182,255,0,0.3)]">
+              <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[var(--pixit-primary)] text-white btn-primary-solid text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-[0_4px_12px_rgba(99,102,241,0.3)]">
                 Most Popular
               </span>
             )}
@@ -189,7 +189,7 @@ const Pricing = () => {
               disabled={loadingPlan !== null}
               className={`w-full py-3.5 rounded-2xl font-black text-xs uppercase transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 plan.popular
-                  ? 'bg-[var(--pixit-primary)] text-black hover:shadow-[0_0_20px_var(--pixit-primary)]'
+                  ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid hover:shadow-[0_0_20px_var(--pixit-primary)]'
                   : 'bg-slate-900 border border-slate-800 text-white hover:bg-slate-800'
               }`}
             >

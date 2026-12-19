@@ -313,7 +313,7 @@ const Workspace = () => {
             onClick={() => setIsBatchMode(!isBatchMode)}
             className={`flex items-center gap-2 font-black text-xs uppercase tracking-wider border px-4 py-2.5 rounded-xl transition cursor-pointer ${
               isBatchMode
-                ? 'bg-[var(--pixit-primary)] text-black border-transparent'
+                ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid border-transparent'
                 : 'bg-transparent border-white/10 text-gray-400 hover:text-white'
             }`}
           >
@@ -439,7 +439,7 @@ const Workspace = () => {
                             <a 
                               href={batchResults[i].processed_url} 
                               download={`pixit_batch_${i}.png`}
-                              className="p-2 bg-[var(--pixit-primary)] rounded-full text-black hover:scale-105 transition"
+                              className="p-2 bg-[var(--pixit-primary)] rounded-full text-white btn-primary-solid hover:scale-105 transition"
                             >
                               <Download className="w-4 h-4" />
                             </a>
@@ -471,7 +471,7 @@ const Workspace = () => {
                   <button
                     onClick={handleProcessBatch}
                     disabled={isProcessing}
-                    className="px-5 py-2 bg-[var(--pixit-primary)] text-black rounded-xl text-xs font-black uppercase tracking-wider hover:shadow-[0_4px_15px_rgba(182,255,0,0.2)] transition cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2 bg-[var(--pixit-primary)] text-white btn-primary-solid rounded-xl text-xs font-black uppercase tracking-wider hover:shadow-[0_4px_15px_rgba(99,102,241,0.2)] transition cursor-pointer disabled:opacity-50"
                   >
                     Process Batch
                   </button>
@@ -515,7 +515,7 @@ const Workspace = () => {
               {!isProUser && (
                 <button
                   onClick={() => navigate('/pricing')}
-                  className="bg-[var(--pixit-primary)]/10 border border-[var(--pixit-primary)]/30 text-[var(--pixit-primary)] px-3 py-1.5 rounded-xl font-bold hover:bg-[var(--pixit-primary)] hover:text-black transition text-[10px] cursor-pointer"
+                  className="bg-[var(--pixit-primary)]/10 border border-[var(--pixit-primary)]/30 text-[var(--pixit-primary)] px-3 py-1.5 rounded-xl font-bold hover:bg-[var(--pixit-primary)] hover:text-white btn-primary-solid transition text-[10px] cursor-pointer"
                 >
                   Upgrade
                 </button>
@@ -541,7 +541,7 @@ const Workspace = () => {
                 type="button"
                 onClick={handleProcessImage}
                 disabled={isProcessing || !previewUrl || isBatchMode}
-                className="w-full bg-[var(--pixit-primary)] text-black font-black py-3.5 rounded-2xl hover:shadow-[0_4px_25px_rgba(182,255,0,0.3)] transition duration-200 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2 cursor-pointer text-sm"
+                className="w-full bg-[var(--pixit-primary)] text-white btn-primary-solid font-black py-3.5 rounded-2xl hover:shadow-[0_4px_25px_rgba(99,102,241,0.3)] transition duration-200 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2 cursor-pointer text-sm"
               >
                 <Sparkles className="w-4 h-4" /> {isProcessing ? 'APPLYING FILTER...' : 'APPLY FILTER'}
               </button>
@@ -557,7 +557,7 @@ const Workspace = () => {
                         onClick={() => setExportFormat(fmt)}
                         className={`px-2.5 py-0.5 rounded-md font-black uppercase text-[10px] cursor-pointer ${
                           exportFormat === fmt 
-                            ? 'bg-[var(--pixit-primary)] text-black' 
+                            ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid' 
                             : 'bg-white/5 text-gray-400 hover:text-white'
                         }`}
                       >
@@ -580,7 +580,7 @@ const Workspace = () => {
                     }}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 bg-[var(--pixit-primary)] text-black font-black py-3 rounded-xl flex items-center justify-center gap-1.5 hover:shadow-[0_4px_20px_rgba(182,255,0,0.3)] transition cursor-pointer text-xs"
+                    className="flex-1 bg-[var(--pixit-primary)] text-white btn-primary-solid font-black py-3 rounded-xl flex items-center justify-center gap-1.5 hover:shadow-[0_4px_20px_rgba(99,102,241,0.3)] transition cursor-pointer text-xs"
                   >
                     <Download className="w-4 h-4" /> Download {exportFormat.toUpperCase()}
                   </a>
@@ -704,7 +704,7 @@ const Workspace = () => {
         {!isChatOpen ? (
           <button
             onClick={() => setIsChatOpen(true)}
-            className="w-14 h-14 bg-gradient-to-r from-orange-600 to-orange-500 rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-105 transition duration-200 cursor-pointer"
+            className="w-14 h-14 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-105 transition duration-200 cursor-pointer"
           >
             <MessageSquare className="w-6 h-6 animate-pulse" />
           </button>
@@ -767,7 +767,7 @@ const Workspace = () => {
                 onChange={(e) => setChatInput(e.target.value)}
                 className="flex-1 bg-black/60 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[var(--pixit-primary)] placeholder-gray-600"
               />
-              <button type="submit" className="p-2 bg-[var(--pixit-primary)] rounded-xl text-black hover:scale-105 transition cursor-pointer">
+              <button type="submit" className="p-2 bg-[var(--pixit-primary)] rounded-xl text-white btn-primary-solid hover:scale-105 transition cursor-pointer">
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>

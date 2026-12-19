@@ -212,7 +212,7 @@ const FilterMarketplace = () => {
                 onClick={() => setCategory(cat)}
                 className={`px-5 py-3 rounded-2xl text-xs font-black uppercase transition cursor-pointer select-none ${
                   category === cat
-                    ? 'bg-[var(--pixit-primary)] text-black'
+                    ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid'
                     : 'bg-white/5 border border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
                 }`}
               >

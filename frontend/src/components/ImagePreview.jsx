@@ -25,7 +25,7 @@ const ImagePreview = ({
           className="w-full h-full object-contain"
         />
         {processedUrl && (
-          <div className="absolute top-3 right-3 bg-[var(--pixit-primary)] text-black text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+          <div className="absolute top-3 right-3 bg-[var(--pixit-primary)] text-white btn-primary-solid text-xs font-bold px-3 py-1 rounded-full shadow-lg">
             ✨ AI Styled
           </div>
         )}
@@ -57,7 +57,7 @@ const ImagePreview = ({
         {!processedUrl && (
           <button 
             onClick={onProcessImage}
-            className="flex-2 bg-gradient-to-r from-orange-600 to-orange-500 text-white py-3 px-6 rounded-lg font-bold hover:shadow-[0_4px_12px_rgba(217,72,15,0.4)] transition disabled:opacity-50"
+            className="flex-2 bg-gradient-to-r from-indigo-500 to-violet-500 text-white py-3 px-6 rounded-lg font-bold hover:shadow-[0_4px_12px_rgba(99,102,241,0.35)] transition disabled:opacity-50"
             disabled={isProcessing}
           >
             Apply Filter 🚀
@@ -68,7 +68,7 @@ const ImagePreview = ({
             href={processedUrl}
             download="pixit_ai_artwork.jpg"
             target="_blank"
-            className="flex-2 flex justify-center items-center bg-[var(--pixit-primary)] text-black py-3 px-6 rounded-lg font-bold hover:shadow-[0_4px_15px_rgba(182,255,0,0.4)] transition text-center"
+            className="flex-2 flex justify-center items-center bg-[var(--pixit-primary)] text-white btn-primary-solid py-3 px-6 rounded-lg font-bold hover:shadow-[0_4px_15px_rgba(99,102,241,0.4)] transition text-center"
           >
             Download Output
           </a>

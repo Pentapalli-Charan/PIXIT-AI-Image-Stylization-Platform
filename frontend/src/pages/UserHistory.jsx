@@ -118,7 +118,7 @@ const UserHistory = () => {
             onClick={() => setActiveTab('library')}
             className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer select-none ${
               activeTab === 'library'
-                ? 'bg-[var(--pixit-primary)] text-black'
+                ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -128,7 +128,7 @@ const UserHistory = () => {
             onClick={() => setActiveTab('favorites')}
             className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase transition cursor-pointer select-none ${
               activeTab === 'favorites'
-                ? 'bg-[var(--pixit-primary)] text-black'
+                ? 'bg-[var(--pixit-primary)] text-white btn-primary-solid'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -152,7 +152,7 @@ const UserHistory = () => {
           <p className="text-gray-600 text-xs mb-6 max-w-xs mx-auto">Stylize your first photo to see it saved here automatically.</p>
           <button 
             onClick={() => navigate('/workspace')}
-            className="bg-[var(--pixit-primary)] text-black font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
+            className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
           >
             Launch Neural Editor
           </button>
@@ -164,7 +164,7 @@ const UserHistory = () => {
           <p className="text-gray-600 text-xs mb-6 max-w-xs mx-auto">Browse the community showcase and click the heart icon on designs you like!</p>
           <button 
             onClick={() => navigate('/gallery')}
-            className="bg-[var(--pixit-primary)] text-black font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
+            className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
           >
             Browse Community Gallery
           </button>
@@ -256,7 +256,7 @@ const UserHistory = () => {
                             <button
                               type="button"
                               onClick={() => handleEditAgain(proj, sty.style_applied)}
-                              className="p-2 rounded-lg bg-[var(--pixit-primary)] text-black hover:shadow-[0_0_8px_rgba(182,255,0,0.3)] transition cursor-pointer"
+                              className="p-2 rounded-lg bg-[var(--pixit-primary)] text-white btn-primary-solid hover:shadow-[0_0_8px_rgba(99,102,241,0.3)] transition cursor-pointer"
                               title="Open in editor with original image"
                             >
                               <ExternalLink className="w-4 h-4" />

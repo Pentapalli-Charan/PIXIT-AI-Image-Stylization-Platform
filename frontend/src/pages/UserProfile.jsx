@@ -249,7 +249,7 @@ const UserProfile = () => {
                 <button 
                   type="submit"
                   disabled={savingProfile}
-                  className="bg-[var(--pixit-primary)] text-black font-black text-xs uppercase tracking-wider px-6 py-3 rounded-xl hover:shadow-[0_4px_15px_rgba(182,255,0,0.25)] transition cursor-pointer disabled:opacity-50"
+                  className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-black text-xs uppercase tracking-wider px-6 py-3 rounded-xl hover:shadow-[0_4px_15px_rgba(99,102,241,0.25)] transition cursor-pointer disabled:opacity-50"
                 >
                   {savingProfile ? 'Saving Details...' : 'Save Settings'}
                 </button>
@@ -291,7 +291,7 @@ const UserProfile = () => {
                     {subData?.plan_name === 'Free' ? (
                       <button 
                         onClick={() => navigate('/pricing')}
-                        className="w-full sm:w-auto bg-[var(--pixit-primary)] text-black font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl hover:shadow-[0_0_15px_var(--pixit-primary)] transition cursor-pointer"
+                        className="w-full sm:w-auto bg-[var(--pixit-primary)] text-white btn-primary-solid font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl hover:shadow-[0_0_15px_var(--pixit-primary)] transition cursor-pointer"
                       >
                         Upgrade Plan
                       </button>
@@ -368,7 +368,7 @@ const UserProfile = () => {
               <button 
                 type="button"
                 onClick={() => alert("Workspace invite dispatched! A collaboration request has been sent to their inbox.")}
-                className="bg-[var(--pixit-primary)] text-black font-black text-xs uppercase tracking-wider px-4 py-3 rounded-xl hover:shadow-[0_4px_12px_rgba(182,255,0,0.25)] transition cursor-pointer"
+                className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-black text-xs uppercase tracking-wider px-4 py-3 rounded-xl hover:shadow-[0_4px_12px_rgba(99,102,241,0.25)] transition cursor-pointer"
               >
                 Invite
               </button>

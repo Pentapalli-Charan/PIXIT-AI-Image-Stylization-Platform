@@ -87,7 +87,7 @@ const PaymentSuccess = () => {
       <div className="flex flex-col gap-3">
         <button
           onClick={() => navigate('/workspace')}
-          className="w-full py-4 bg-[var(--pixit-primary)] text-black font-black text-xs uppercase rounded-xl hover:shadow-[0_0_15px_var(--pixit-primary)] transition cursor-pointer flex items-center justify-center gap-1.5"
+          className="w-full py-4 bg-[var(--pixit-primary)] text-white btn-primary-solid font-black text-xs uppercase rounded-xl hover:shadow-[0_0_15px_var(--pixit-primary)] transition cursor-pointer flex items-center justify-center gap-1.5"
         >
           Launch Workspace <ArrowRight className="w-4 h-4" />
         </button>

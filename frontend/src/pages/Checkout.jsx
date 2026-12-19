@@ -128,7 +128,7 @@ const Checkout = () => {
         <AlertCircle className="w-12 h-12 text-gray-600 mx-auto mb-4" />
         <h2 className="text-xl font-bold mb-2">Checkout Restricted</h2>
         <p className="text-gray-500 text-sm mb-6">Please log in to finalize your subscription checkout.</p>
-        <button onClick={() => navigate('/pricing')} className="bg-[var(--pixit-primary)] text-black font-extrabold px-6 py-2 rounded-lg">Return to Pricing</button>
+        <button onClick={() => navigate('/pricing')} className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold px-6 py-2 rounded-lg">Return to Pricing</button>
       </div>
     );
   }
@@ -255,7 +255,7 @@ const Checkout = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4 bg-[var(--pixit-primary)] hover:shadow-[0_0_20px_var(--pixit-primary)] text-black rounded-2xl font-black text-xs uppercase transition cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-4 bg-[var(--pixit-primary)] hover:shadow-[0_0_20px_var(--pixit-primary)] text-white btn-primary-solid rounded-2xl font-black text-xs uppercase transition cursor-pointer flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <>

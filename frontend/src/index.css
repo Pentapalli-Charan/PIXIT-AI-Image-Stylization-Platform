@@ -1,44 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  --pixit-primary: #B6FF00;
-  --bg-color: #07070a;
-  --text-color: #f4f4f5;
-  --panel-bg: #0f0f13;
-  --border-color: #1e293b;
+  --pixit-primary: #818cf8;
+  --pixit-primary-strong: #6366f1;
+  --pixit-primary-soft: rgba(129, 140, 248, 0.14);
+  --pixit-secondary: #f472b6;
+  --pixit-primary-text: #ffffff;
+  --bg-color: #0e1017;
+  --surface-elevated: #161924;
+  --panel-bg: rgba(22, 25, 36, 0.85);
+  --surface-subtle: rgba(255, 255, 255, 0.04);
+  --text-color: #f1f5f9;
+  --muted-text: #94a3b8;
+  --border-color: rgba(148, 163, 184, 0.16);
+  --dot-color: rgba(129, 140, 248, 0.14);
+  --shadow-soft: 0 12px 36px -8px rgba(0, 0, 0, 0.45);
 }
 
 .light {
-  --bg-color: #f8fafc;
-  --text-color: #0f172a;
-  --panel-bg: #ffffff;
-  --border-color: #e2e8f0;
+  --pixit-primary: #6366f1;
+  --pixit-primary-strong: #4f46e5;
+  --pixit-primary-soft: rgba(99, 102, 241, 0.1);
+  --pixit-secondary: #ec4899;
+  --pixit-primary-text: #ffffff;
+  --bg-color: #f7f6f2;
+  --surface-elevated: #ffffff;
+  --panel-bg: rgba(255, 255, 255, 0.9);
+  --surface-subtle: rgba(99, 102, 241, 0.05);
+  --text-color: #1e293b;
+  --muted-text: #64748b;
+  --border-color: rgba(15, 23, 42, 0.1);
+  --dot-color: rgba(99, 102, 241, 0.12);
+  --shadow-soft: 0 12px 36px -10px rgba(30, 41, 59, 0.1);
 }
 
 @layer base {
   body {
     background-color: var(--bg-color) !important;
     color: var(--text-color) !important;
-    font-family: 'Inter', sans-serif;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Overrides for Light Mode */
-.light .bg-\[\#111115\], 
-.light .bg-\[\#111115\]\/50,
-.light .bg-\[\#111115\]\/80,
-.light .bg-\[\#111115\]\/90,
-.light .bg-\[\#111115\]\/95 {
+/* Soft Surface Harmonization (Dark & Light) */
+.bg-\[\#111115\],
+.bg-\[\#111115\]\/50,
+.bg-\[\#111115\]\/80,
+.bg-\[\#111115\]\/90,
+.bg-\[\#111115\]\/95,
+.bg-\[\#151211\]\/50 {
   background-color: var(--panel-bg) !important;
+  box-shadow: var(--shadow-soft);
 }
 
-.light .border-slate-800, 
-.light .border-white\/10,
-.light .border-slate-900 {
+.border-slate-800,
+.border-slate-900,
+.border-white\/10,
+.border-white\/5 {
   border-color: var(--border-color) !important;
 }
 
+.bg-black\/40,
+.bg-black\/60,
+.bg-black\/20 {
+  background-color: var(--surface-subtle) !important;
+}
+
+/* Light Mode Text & Interactive Overrides */
 .light .text-white,
 .light .text-gray-100 {
   color: var(--text-color) !important;
@@ -50,40 +80,51 @@
 }
 
 .light .text-gray-400,
-.light .text-gray-500 {
-  color: #64748b !important;
-}
-
-.light .bg-black\/40 {
-  background-color: rgba(15, 23, 42, 0.03) !important;
-}
-
-.light .bg-black\/75 {
-  background-color: rgba(255, 255, 255, 0.8) !important;
-}
-
-.light .hover\:bg-white\/5:hover {
-  background-color: rgba(15, 23, 42, 0.04) !important;
-}
-
-.light .hover\:bg-slate-900:hover {
-  background-color: #f1f5f9 !important;
+.light .text-gray-500,
+.light .text-gray-600 {
+  color: var(--muted-text) !important;
 }
 
 .light .bg-slate-900 {
-  background-color: #e2e8f0 !important;
-  color: #0f172a !important;
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+}
+
+.light .bg-white\/5,
+.light .bg-white\/10 {
+  background-color: rgba(99, 102, 241, 0.08) !important;
+}
+
+.light .hover\:bg-white\/5:hover,
+.light .hover\:bg-white\/20:hover {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+
+.light .hover\:bg-slate-900:hover,
+.light .hover\:bg-slate-800:hover {
+  background-color: #e0e7ff !important;
+}
+
+.light .hover\:text-white:hover {
+  color: var(--text-color) !important;
 }
 
 .light .bg-clip-text.text-transparent {
-  background-image: none !important;
-  -webkit-text-fill-color: #0f172a !important;
-  color: #0f172a !important;
+  background-image: linear-gradient(135deg, #1e293b 0%, #4338ca 100%) !important;
+  -webkit-text-fill-color: transparent !important;
 }
 
+/* Keep white text inside solid primary/gradient buttons even in light mode */
+.light .btn-primary-solid,
+.light .bg-gradient-to-r.text-white,
+.light .bg-red-500.text-white {
+  color: #ffffff !important;
+}
+
+/* Soft Animations */
 @keyframes modalFadeIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 @keyframes fadeIn {

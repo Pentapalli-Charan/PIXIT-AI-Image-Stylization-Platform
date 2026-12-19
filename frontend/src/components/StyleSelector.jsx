@@ -45,9 +45,9 @@ const StyleSelector = ({ style, setStyle, isProcessing }) => {
             key={catName}
             type="button"
             onClick={() => setActiveTab(catName)}
-            className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer ${
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
               activeTab === catName
-                ? 'bg-[var(--pixit-primary)] text-black shadow-sm'
+                ? 'bg-[var(--pixit-primary)] text-white shadow-sm btn-primary-solid'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -68,14 +68,14 @@ const StyleSelector = ({ style, setStyle, isProcessing }) => {
               disabled={isProcessing}
               className={`flex flex-col text-left px-3 py-2.5 rounded-xl border transition cursor-pointer select-none ${
                 isSelected
-                  ? 'bg-[var(--pixit-primary)] text-black border-[var(--pixit-primary)] shadow-[0_0_15px_rgba(182,255,0,0.2)]'
+                  ? 'bg-[var(--pixit-primary)] text-white border-[var(--pixit-primary)] shadow-[0_6px_18px_rgba(99,102,241,0.28)] btn-primary-solid'
                   : 'bg-black/40 border-white/10 hover:border-[var(--pixit-primary)]/40 text-gray-300 hover:text-white'
               }`}
             >
-              <span className={`font-black text-xs mb-0.5 ${isSelected ? 'text-black' : ''}`}>
+              <span className={`font-bold text-xs mb-0.5 ${isSelected ? 'text-white btn-primary-solid' : ''}`}>
                 {s.label}
               </span>
-              <span className={`text-[10px] line-clamp-1 leading-snug ${isSelected ? 'text-black/75 font-semibold' : 'text-gray-500'}`}>
+              <span className={`text-[10px] line-clamp-1 leading-snug ${isSelected ? 'text-white/85 font-medium btn-primary-solid' : 'text-gray-500'}`}>
                 {s.desc}
               </span>
             </button>

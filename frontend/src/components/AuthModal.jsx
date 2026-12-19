@@ -391,7 +391,7 @@ const AuthModal = () => {
           <button 
             type="submit" 
             disabled={isLoading}
-            className="mt-4 w-full bg-[var(--pixit-primary)] text-black font-black py-4 rounded-xl hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(182,255,0,0.3)] transition duration-200 disabled:opacity-50 disabled:transform-none cursor-pointer flex items-center justify-center gap-2"
+            className="mt-4 w-full bg-[var(--pixit-primary)] text-white btn-primary-solid font-black py-4 rounded-xl hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(99,102,241,0.3)] transition duration-200 disabled:opacity-50 disabled:transform-none cursor-pointer flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2 text-xs uppercase font-black">

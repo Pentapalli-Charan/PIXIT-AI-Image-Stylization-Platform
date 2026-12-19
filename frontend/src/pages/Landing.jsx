@@ -30,7 +30,7 @@ const Landing = () => {
           <div className="flex flex-col sm:flex-row gap-6 justify-center w-full max-w-md">
             <Link 
               to="/workspace"
-              className="group flex items-center justify-center gap-2 bg-[var(--pixit-primary)] text-black font-extrabold px-8 py-4 rounded-xl hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(182,255,0,0.4)] transition duration-200 cursor-pointer"
+              className="group flex items-center justify-center gap-2 bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold px-8 py-4 rounded-xl hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(99,102,241,0.4)] transition duration-200 cursor-pointer"
             >
               Open Neural Editor <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
@@ -160,8 +160,8 @@ const Landing = () => {
           </div>
 
           {/* Popular Creator Tier */}
-          <div className="bg-[#111115] border-2 border-[var(--pixit-primary)] rounded-2xl p-8 flex flex-col justify-between hover:-translate-y-1 transition duration-300 relative shadow-[0_10px_35px_rgba(182,255,0,0.15)]">
-            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[var(--pixit-primary)] text-black text-xs font-black px-4 py-1 rounded-full uppercase tracking-widest">
+          <div className="bg-[#111115] border-2 border-[var(--pixit-primary)] rounded-2xl p-8 flex flex-col justify-between hover:-translate-y-1 transition duration-300 relative shadow-[0_10px_35px_rgba(99,102,241,0.15)]">
+            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[var(--pixit-primary)] text-white btn-primary-solid text-xs font-black px-4 py-1 rounded-full uppercase tracking-widest">
               Most Popular
             </span>
             <div>
@@ -176,7 +176,7 @@ const Landing = () => {
                 <li className="text-gray-200 text-sm flex items-center gap-2.5">✓ High-definition 4K downloads</li>
               </ul>
             </div>
-            <Link to="/pricing" className="w-full py-3 bg-[var(--pixit-primary)] text-black font-extrabold text-center rounded-xl hover:shadow-[0_6px_20px_rgba(182,255,0,0.3)] transition cursor-pointer">
+            <Link to="/pricing" className="w-full py-3 bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold text-center rounded-xl hover:shadow-[0_6px_20px_rgba(99,102,241,0.3)] transition cursor-pointer">
               Go Pro
             </Link>
           </div>

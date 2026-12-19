@@ -8,14 +8,20 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen relative overflow-hidden bg-[var(--bg-color)] text-[var(--text-color)] flex flex-col justify-between transition-colors duration-200">
-        {/* Grid Background */}
-        <div className="absolute inset-0 pointer-events-none z-[-1]" 
-             style={{
-               backgroundImage: 'linear-gradient(rgba(182, 255, 0, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(182, 255, 0, 0.03) 1px, transparent 1px)',
-               backgroundSize: '60px 60px'
-             }}
-         ></div>
+      <div className="min-h-screen relative overflow-hidden bg-[var(--bg-color)] text-[var(--text-color)] flex flex-col justify-between transition-colors duration-300">
+        {/* Soft Ambient Aurora & Subtle Dot Pattern */}
+        <div
+          className="fixed inset-0 pointer-events-none z-[-1]"
+          style={{
+            backgroundImage: `
+              radial-gradient(circle at 15% 10%, rgba(129, 140, 248, 0.14), transparent 40%),
+              radial-gradient(circle at 85% 20%, rgba(244, 114, 182, 0.10), transparent 38%),
+              radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.08), transparent 45%),
+              radial-gradient(var(--dot-color) 1px, transparent 1px)
+            `,
+            backgroundSize: '100% 100%, 100% 100%, 100% 100%, 28px 28px'
+          }}
+        />
 
         <div>
           <Navbar />

@@ -121,7 +121,7 @@ const CommunityGallery = () => {
           <p className="text-gray-600 text-xs mb-6 max-w-xs mx-auto">Try typing a different query or style filter above.</p>
           <button 
             onClick={() => navigate('/workspace')}
-            className="bg-[var(--pixit-primary)] text-black font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
+            className="bg-[var(--pixit-primary)] text-white btn-primary-solid font-extrabold text-xs uppercase px-5 py-2.5 rounded-xl cursor-pointer"
           >
             Create Your Own
           </button>
@@ -145,7 +145,7 @@ const CommunityGallery = () => {
                   />
                   
                   {/* Style Badge */}
-                  <span className="absolute top-3 left-3 bg-[var(--pixit-primary)]/95 text-black text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-lg">
+                  <span className="absolute top-3 left-3 bg-[var(--pixit-primary)]/95 text-white btn-primary-solid text-[10px] font-black uppercase px-2.5 py-1 rounded-full shadow-lg">
                     {item.style_applied}
                   </span>
 

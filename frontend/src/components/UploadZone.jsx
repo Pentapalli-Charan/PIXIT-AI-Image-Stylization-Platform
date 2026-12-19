@@ -36,7 +36,7 @@ const UploadZone = ({ onUploadClick, onFileSelect }) => {
       onClick={onUploadClick}
       className={`border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-300 h-[340px] select-none ${
         isDragActive 
-          ? 'bg-[var(--pixit-primary)]/5 border-[var(--pixit-primary)] shadow-[0_0_20px_rgba(182,255,0,0.15)] scale-[0.99]' 
+          ? 'bg-[var(--pixit-primary)]/5 border-[var(--pixit-primary)] shadow-[0_0_20px_rgba(99,102,241,0.15)] scale-[0.99]' 
           : 'bg-[#111115]/80 border-slate-800 hover:border-[var(--pixit-primary)]/50 hover:bg-[#15151a]'
       }`}
     >
@@ -52,7 +52,7 @@ const UploadZone = ({ onUploadClick, onFileSelect }) => {
       </p>
       <button 
         type="button"
-        className="bg-[var(--pixit-primary)] text-black px-6 py-2.5 rounded-xl font-black hover:shadow-[0_4px_15px_rgba(182,255,0,0.3)] transition pointer-events-none"
+        className="bg-[var(--pixit-primary)] text-white btn-primary-solid px-6 py-2.5 rounded-xl font-black hover:shadow-[0_4px_15px_rgba(99,102,241,0.3)] transition pointer-events-none"
       >
         Select Image
       </button>
