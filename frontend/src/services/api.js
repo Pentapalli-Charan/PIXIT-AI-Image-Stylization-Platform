@@ -31,43 +31,59 @@ async function request(endpoint, options = {}) {
     headers
   };
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    
-    // Parse response
-    let data;
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
-      data = await response.json();
-    } else {
-      data = { message: await response.text() };
-    }
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url, fetchOptions);
 
-    if (!response.ok) {
-      if (response.status === 401) {
-        window.dispatchEvent(new Event('auth-unauthorized'));
+      // Retry transient gateway/cold-start errors (502/503/504)
+      if ([502, 503, 504].includes(response.status) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 2500 * attempt));
+        continue;
       }
-      // Create a standardized error structure
-      const error = new Error(data?.detail || data?.error || 'API Request failed');
-      error.status = response.status;
-      error.data = data;
-      throw error;
-    }
+      
+      // Parse response
+      let data;
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = { message: await response.text() };
+      }
 
-    return data;
-  } catch (err) {
-    if (!err.status) {
-      // This is a connection error/TypeError
-      const networkError = new Error('Could not connect to the server. Please verify it is running.');
-      networkError.status = 503;
-      networkError.data = { detail: err.message };
-      throw networkError;
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.dispatchEvent(new Event('auth-unauthorized'));
+        }
+        // Create a standardized error structure
+        const error = new Error(data?.detail || data?.error || 'API Request failed');
+        error.status = response.status;
+        error.data = data;
+        throw error;
+      }
+
+      return data;
+    } catch (err) {
+      if (!err.status) {
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 2500 * attempt));
+          continue;
+        }
+        // This is a connection error/TypeError
+        const networkError = new Error('Server is waking up or unreachable. Please try again in a few seconds.');
+        networkError.status = 503;
+        networkError.data = { detail: err.message };
+        throw networkError;
+      }
+      throw err;
     }
-    throw err;
   }
 }
 
 export const api = {
+  warmUp: () => {
+    fetch(`${API_URL}/health/`).catch(() => {});
+  },
   login: async (username, password) => {
     return request('/login/', {
       method: 'POST',

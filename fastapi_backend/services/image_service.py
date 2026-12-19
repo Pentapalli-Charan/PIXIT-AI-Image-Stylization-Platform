@@ -1,4 +1,5 @@
 import os
+import gc
 import uuid
 import cv2
 import numpy as np
@@ -8,6 +9,9 @@ from fastapi.concurrency import run_in_threadpool
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+# Cap processing dimension so high-res phone photos don't exceed 512MB RAM limits (e.g. Render Free Tier)
+MAX_PROCESS_DIM = 1600
 
 class ImageService:
     @staticmethod
@@ -33,6 +37,7 @@ class ImageService:
         # Convert to numpy array for OpenCV
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_UNCHANGED)
+        del contents, nparr
         
         if img is None:
             raise ValueError("Failed to decode uploaded image.")
@@ -47,10 +52,20 @@ class ImageService:
         elif len(img.shape) == 2:
             img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
 
+        # Downscale oversized photos before OpenCV filtering to prevent OOM on 512MB instances
+        h, w = img.shape[:2]
+        if max(h, w) > MAX_PROCESS_DIM:
+            scale = MAX_PROCESS_DIM / float(max(h, w))
+            new_size = (int(w * scale), int(h * scale))
+            img = cv2.resize(img, new_size, interpolation=cv2.INTER_AREA)
+            if has_alpha and alpha_channel is not None:
+                alpha_channel = cv2.resize(alpha_channel, new_size, interpolation=cv2.INTER_AREA)
+
         # Apply image processing style in threadpool to avoid blocking the event loop
         processed_img = await run_in_threadpool(
             ImageService.apply_filter, img, style, has_alpha, alpha_channel, settings
         )
+        del img, alpha_channel
 
         # Save processed file
         processed_ext = "png" if (style == "background_removal" or has_alpha) else "jpg"
@@ -62,6 +77,9 @@ class ImageService:
         else:
             # Save as high-quality JPG
             cv2.imwrite(processed_path, processed_img, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+
+        del processed_img
+        gc.collect()
 
         # Serve static links
         base_url = str(request.base_url)
@@ -187,10 +205,10 @@ class ImageService:
             sepia = cv2.transform(img, sepia_matrix)
             rows, cols = img.shape[:2]
             y_idx, x_idx = np.ogrid[:rows, :cols]
-            dist = np.sqrt((y_idx - rows / 2) ** 2 + (x_idx - cols / 2) ** 2)
-            max_dist = np.sqrt((rows / 2) ** 2 + (cols / 2) ** 2) or 1.0
-            mask = 1.0 - (dist / max_dist) * 0.45 * intensity
-            processed = np.clip(sepia * mask[:, :, np.newaxis], 0, 255).astype(np.uint8)
+            dist = np.sqrt((y_idx - rows / 2.0) ** 2 + (x_idx - cols / 2.0) ** 2).astype(np.float32)
+            max_dist = np.float32(np.sqrt((rows / 2.0) ** 2 + (cols / 2.0) ** 2) or 1.0)
+            mask = np.float32(1.0) - (dist / max_dist) * np.float32(0.45 * intensity)
+            processed = np.clip(sepia.astype(np.float32) * mask[:, :, np.newaxis], 0, 255).astype(np.uint8)
 
         elif style == "cinematic":
             # High dramatic contrast lut + cool teal shadows and warm highlights

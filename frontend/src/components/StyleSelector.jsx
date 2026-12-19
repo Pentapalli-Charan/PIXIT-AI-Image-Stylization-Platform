@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const CATEGORIES = {
   Artistic: [
     { id: 'cartoon', label: '🎨 Cartoon', desc: 'Crisp borders & flat colors' },
@@ -23,38 +25,63 @@ const CATEGORIES = {
   ]
 };
 
+const getCategoryForStyle = (styleId) => {
+  for (const [cat, items] of Object.entries(CATEGORIES)) {
+    if (items.some((item) => item.id === styleId)) return cat;
+  }
+  return 'Artistic';
+};
+
 const StyleSelector = ({ style, setStyle, isProcessing }) => {
+  const [activeTab, setActiveTab] = useState(() => getCategoryForStyle(style));
+  const currentList = CATEGORIES[activeTab] || CATEGORIES.Artistic;
+
   return (
-    <div className="w-full flex flex-col gap-6 select-none">
-      {Object.entries(CATEGORIES).map(([catName, list]) => (
-        <div key={catName} className="flex flex-col gap-3">
-          <h3 className="text-gray-500 text-[10px] font-black uppercase tracking-widest border-b border-white/5 pb-1">
-            {catName} Styles
-          </h3>
-          <div className="grid grid-cols-2 gap-3">
-            {list.map(s => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setStyle(s.id)}
-                disabled={isProcessing}
-                className={`flex flex-col text-left p-3 rounded-2xl border transition cursor-pointer select-none ${
-                  style === s.id 
-                    ? 'bg-[var(--pixit-primary)]/10 border-[var(--pixit-primary)] shadow-[0_0_15px_rgba(182,255,0,0.15)]' 
-                    : 'bg-black/40 border-white/10 hover:border-[var(--pixit-primary)]/40 text-gray-300 hover:text-white'
-                }`}
-              >
-                <span className={`font-black text-xs mb-1 ${style === s.id ? 'text-[var(--pixit-primary)]' : ''}`}>
-                  {s.label}
-                </span>
-                <span className="text-[10px] text-gray-500 line-clamp-1 leading-normal">
-                  {s.desc}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className="w-full flex flex-col gap-3 select-none">
+      {/* Category Tabs */}
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+        {Object.keys(CATEGORIES).map((catName) => (
+          <button
+            key={catName}
+            type="button"
+            onClick={() => setActiveTab(catName)}
+            className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition cursor-pointer ${
+              activeTab === catName
+                ? 'bg-[var(--pixit-primary)] text-black shadow-sm'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            {catName}
+          </button>
+        ))}
+      </div>
+
+      {/* Compact 2-column Filter Grid */}
+      <div className="grid grid-cols-2 gap-2">
+        {currentList.map((s) => {
+          const isSelected = style === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setStyle(s.id)}
+              disabled={isProcessing}
+              className={`flex flex-col text-left px-3 py-2.5 rounded-xl border transition cursor-pointer select-none ${
+                isSelected
+                  ? 'bg-[var(--pixit-primary)] text-black border-[var(--pixit-primary)] shadow-[0_0_15px_rgba(182,255,0,0.2)]'
+                  : 'bg-black/40 border-white/10 hover:border-[var(--pixit-primary)]/40 text-gray-300 hover:text-white'
+              }`}
+            >
+              <span className={`font-black text-xs mb-0.5 ${isSelected ? 'text-black' : ''}`}>
+                {s.label}
+              </span>
+              <span className={`text-[10px] line-clamp-1 leading-snug ${isSelected ? 'text-black/75 font-semibold' : 'text-gray-500'}`}>
+                {s.desc}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };

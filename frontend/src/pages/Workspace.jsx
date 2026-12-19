@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { UploadZone, StyleSelector, BeforeAfterSlider } from '../components';
-import { Sliders, Download, Share2, RefreshCw, AlertCircle, Sparkles, Check, MessageSquare, Send, X, Layers, Image as ImageIcon } from 'lucide-react';
+import { Sliders, Download, Share2, RefreshCw, AlertCircle, Sparkles, Check, MessageSquare, Send, X, Layers, Image as ImageIcon, ChevronDown, ChevronUp, Upload } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 const Workspace = () => {
@@ -41,6 +41,12 @@ const Workspace = () => {
   const [successMsg, setSuccessMsg] = useState(null);
   const [isPublic, setIsPublic] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Warm up backend on mount (prevents Render free-tier cold-start failure)
+  useEffect(() => {
+    api.warmUp();
+  }, []);
 
   // Toast notifications state
   const [toasts, setToasts] = useState([]);
@@ -328,8 +334,8 @@ const Workspace = () => {
       {/* Main Grid Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* LEFT SIDE: Canvas / Files Preview */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
+        {/* LEFT SIDE: Sticky Canvas / Files Preview */}
+        <div className="lg:col-span-7 lg:sticky lg:top-24 flex flex-col gap-4">
           
           {/* Progress bar */}
           {isProcessing && (
@@ -379,6 +385,15 @@ const Workspace = () => {
                         alt="Source Preview" 
                         className="w-full h-full max-h-[450px] object-contain rounded-2xl"
                       />
+                    )}
+                    {!isProcessing && (
+                      <button
+                        type="button"
+                        onClick={handleUploadClick}
+                        className="absolute top-3 right-3 z-10 bg-black/70 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-xl border border-white/15 backdrop-blur-sm flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-[var(--pixit-primary)]" /> Change Photo
+                      </button>
                     )}
                   </div>
                 </div>
@@ -481,15 +496,15 @@ const Workspace = () => {
           )}
         </div>
 
-        {/* RIGHT SIDE: Parameters / Controls */}
-        <div className="lg:col-span-5 bg-[#111115]/80 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col gap-6">
+        {/* RIGHT SIDE: Compact Parameters / Controls */}
+        <div className="lg:col-span-5 bg-[#111115]/80 border border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
           
           {/* User Credits Widget */}
           {user && profile && (
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-4 flex justify-between items-center text-xs">
+            <div className="bg-black/40 border border-white/5 rounded-2xl px-4 py-3 flex justify-between items-center text-xs">
               <div>
                 <p className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Generation Tokens</p>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-white font-black text-sm">{isProUser ? 'Unlimited' : profile.credits} left</span>
                   <span className="px-2 py-0.5 bg-orange-600/10 border border-orange-500/20 text-orange-500 rounded-md text-[9px] font-black uppercase">
                     {profile.subscription?.plan_name || 'Free'}
@@ -508,121 +523,39 @@ const Workspace = () => {
             </div>
           )}
 
-          <h2 className="text-lg font-black pb-4 border-b border-white/5 flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-[var(--pixit-primary)]" /> Fine-Tuning Panel
-          </h2>
+          <div className="flex items-center justify-between pb-3 border-b border-white/5">
+            <h2 className="text-base font-black flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[var(--pixit-primary)]" /> Choose Style
+            </h2>
+            <span className="text-[11px] font-bold text-gray-400 capitalize">
+              Selected: <span className="text-[var(--pixit-primary)]">{style.replace('_', ' ')}</span>
+            </span>
+          </div>
 
           <StyleSelector style={style} setStyle={setStyle} isProcessing={isProcessing} />
 
-          {/* Prompt input for custom stylizations */}
-          <div className="flex flex-col gap-2 border-t border-white/5 pt-4">
-            <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-              Prompt-Based AI Stylization (Optional)
-            </label>
-            <input 
-              type="text"
-              placeholder="e.g. 'Make it cyberpunk with high contrast' or 'soft anime illustration'"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              className="bg-black/60 border border-slate-800 rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-[var(--pixit-primary)] placeholder-gray-600"
-            />
-          </div>
-
-          {/* Tagging field */}
-          <div className="flex flex-col gap-2">
-            <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-              Community Gallery Tags (Comma separated)
-            </label>
-            <input 
-              type="text"
-              placeholder="e.g. 'sunset, retro, character'"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              className="bg-black/60 border border-slate-800 rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-[var(--pixit-primary)] placeholder-gray-600"
-            />
-          </div>
-
-          {/* Configuration Sliders */}
-          <div className="flex flex-col gap-4 border-t border-white/5 pt-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Parameter Calibration</h3>
-            
-            {/* Slider 1: Filter Intensity */}
-            <div>
-              <div className="flex justify-between items-center text-xs font-bold mb-2">
-                <span className="text-gray-300">Filter Intensity</span>
-                <span className="text-[var(--pixit-primary)] font-black">{(intensity * 100).toFixed(0)}%</span>
-              </div>
-              <input 
-                type="range"
-                min="0.1"
-                max="1.0"
-                step="0.05"
-                value={intensity}
-                onChange={(e) => setIntensity(parseFloat(e.target.value))}
-                disabled={isProcessing || style === "background_removal"}
-                className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)] disabled:opacity-30"
-              />
-            </div>
-
-            {/* Slider 2: Contrast */}
-            <div>
-              <div className="flex justify-between items-center text-xs font-bold mb-2">
-                <span className="text-gray-300">Contrast Multiplier</span>
-                <span className="text-[var(--pixit-primary)] font-black">{contrast.toFixed(1)}x</span>
-              </div>
-              <input 
-                type="range"
-                min="0.5"
-                max="1.8"
-                step="0.1"
-                value={contrast}
-                onChange={(e) => setContrast(parseFloat(e.target.value))}
-                disabled={isProcessing}
-                className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)]"
-              />
-            </div>
-
-            {/* Slider 3: Brightness Offset */}
-            <div>
-              <div className="flex justify-between items-center text-xs font-bold mb-2">
-                <span className="text-gray-300">Brightness Bias</span>
-                <span className="text-[var(--pixit-primary)] font-black">{brightness > 0 ? `+${brightness}` : brightness}</span>
-              </div>
-              <input 
-                type="range"
-                min="-60"
-                max="60"
-                step="5"
-                value={brightness}
-                onChange={(e) => setBrightness(parseInt(e.target.value))}
-                disabled={isProcessing}
-                className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)]"
-              />
-            </div>
-          </div>
-
-          {/* Export Options & Actions */}
-          <div className="flex flex-col gap-3 mt-4 border-t border-white/5 pt-6">
+          {/* Primary Action Bar (Always visible without scrolling!) */}
+          <div className="flex flex-col gap-2.5 pt-2 border-t border-white/5">
             {!processedUrl ? (
               <button 
                 type="button"
                 onClick={handleProcessImage}
                 disabled={isProcessing || !previewUrl || isBatchMode}
-                className="w-full bg-[var(--pixit-primary)] text-black font-black py-4.5 rounded-2xl hover:shadow-[0_4px_25px_rgba(182,255,0,0.3)] transition duration-200 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[var(--pixit-primary)] text-black font-black py-3.5 rounded-2xl hover:shadow-[0_4px_25px_rgba(182,255,0,0.3)] transition duration-200 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2 cursor-pointer text-sm"
               >
-                APPLY RENDER STYLIZATION
+                <Sparkles className="w-4 h-4" /> {isProcessing ? 'APPLYING FILTER...' : 'APPLY FILTER'}
               </button>
             ) : (
-              <div className="flex flex-col gap-3">
-                {/* Export format picker */}
-                <div className="flex items-center justify-between text-xs px-2.5 pb-2 border-b border-white/5">
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs px-1">
                   <span className="text-gray-500 font-bold">Export Format</span>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1.5">
                     {['png', 'jpg'].map(fmt => (
                       <button
                         key={fmt}
+                        type="button"
                         onClick={() => setExportFormat(fmt)}
-                        className={`px-2 py-0.5 rounded-md font-black uppercase text-[10px] ${
+                        className={`px-2.5 py-0.5 rounded-md font-black uppercase text-[10px] cursor-pointer ${
                           exportFormat === fmt 
                             ? 'bg-[var(--pixit-primary)] text-black' 
                             : 'bg-white/5 text-gray-400 hover:text-white'
@@ -634,7 +567,7 @@ const Workspace = () => {
                   </div>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex gap-2">
                   <a 
                     href={processedUrl}
                     download={`pixit_artwork_${style}.${exportFormat}`}
@@ -647,7 +580,7 @@ const Workspace = () => {
                     }}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 bg-[var(--pixit-primary)] text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 hover:shadow-[0_4px_20px_rgba(182,255,0,0.3)] transition cursor-pointer text-center text-sm"
+                    className="flex-1 bg-[var(--pixit-primary)] text-black font-black py-3 rounded-xl flex items-center justify-center gap-1.5 hover:shadow-[0_4px_20px_rgba(182,255,0,0.3)] transition cursor-pointer text-xs"
                   >
                     <Download className="w-4 h-4" /> Download {exportFormat.toUpperCase()}
                   </a>
@@ -656,13 +589,13 @@ const Workspace = () => {
                     type="button"
                     onClick={handleToggleShare}
                     disabled={isSaving}
-                    className={`flex-1 font-bold py-4 rounded-xl flex items-center justify-center gap-2 border transition cursor-pointer text-sm ${
+                    className={`flex-1 font-bold py-3 rounded-xl flex items-center justify-center gap-1.5 border transition cursor-pointer text-xs ${
                       isPublic 
                         ? 'bg-orange-600/20 border-orange-500 text-orange-500 hover:bg-orange-600/35' 
                         : 'bg-[#111115] border-white/10 text-white hover:bg-white/5'
                     }`}
                   >
-                    <Share2 className="w-4 h-4" /> {isPublic ? "Unshare Design" : "Share Design"}
+                    <Share2 className="w-4 h-4" /> {isPublic ? "Unshare" : "Share"}
                   </button>
                 </div>
 
@@ -670,10 +603,96 @@ const Workspace = () => {
                   type="button"
                   onClick={handleProcessImage}
                   disabled={isProcessing}
-                  className="w-full bg-[#111115] border border-white/10 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:bg-white/5 transition cursor-pointer text-sm"
+                  className="w-full bg-[#111115] border border-white/10 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 hover:bg-white/5 transition cursor-pointer text-xs"
                 >
-                  <RefreshCw className="w-4 h-4" /> Re-apply Settings
+                  <RefreshCw className="w-3.5 h-3.5" /> Re-apply Selected Filter
                 </button>
+              </div>
+            )}
+          </div>
+
+          {/* Collapsible Adjustments & Prompt (Optional) */}
+          <div className="border-t border-white/5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((prev) => !prev)}
+              className="w-full flex items-center justify-between text-xs font-bold text-gray-400 hover:text-white py-1.5 cursor-pointer"
+            >
+              <span>Adjustments &amp; Prompt (Optional)</span>
+              {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+
+            {showAdvanced && (
+              <div className="flex flex-col gap-3 pt-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                    Prompt Override (Optional)
+                  </label>
+                  <input 
+                    type="text"
+                    placeholder="e.g. 'Make it cyberpunk' or 'soft anime'"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    className="bg-black/60 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[var(--pixit-primary)] placeholder-gray-600"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                    Community Tags
+                  </label>
+                  <input 
+                    type="text"
+                    placeholder="e.g. 'sunset, retro, portrait'"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    className="bg-black/60 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[var(--pixit-primary)] placeholder-gray-600"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-3 pt-1">
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-bold mb-1">
+                      <span className="text-gray-300">Filter Intensity</span>
+                      <span className="text-[var(--pixit-primary)] font-black">{(intensity * 100).toFixed(0)}%</span>
+                    </div>
+                    <input 
+                      type="range" min="0.1" max="1.0" step="0.05"
+                      value={intensity}
+                      onChange={(e) => setIntensity(parseFloat(e.target.value))}
+                      disabled={isProcessing || style === "background_removal"}
+                      className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)] disabled:opacity-30"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-bold mb-1">
+                      <span className="text-gray-300">Contrast Multiplier</span>
+                      <span className="text-[var(--pixit-primary)] font-black">{contrast.toFixed(1)}x</span>
+                    </div>
+                    <input 
+                      type="range" min="0.5" max="1.8" step="0.1"
+                      value={contrast}
+                      onChange={(e) => setContrast(parseFloat(e.target.value))}
+                      disabled={isProcessing}
+                      className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-bold mb-1">
+                      <span className="text-gray-300">Brightness Bias</span>
+                      <span className="text-[var(--pixit-primary)] font-black">{brightness > 0 ? `+${brightness}` : brightness}</span>
+                    </div>
+                    <input 
+                      type="range" min="-60" max="60" step="5"
+                      value={brightness}
+                      onChange={(e) => setBrightness(parseInt(e.target.value))}
+                      disabled={isProcessing}
+                      className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[var(--pixit-primary)]"
+                    />
+                  </div>
+                </div>
               </div>
             )}
           </div>
