@@ -12,6 +12,13 @@ from services.ai_models import (
     remove_background_neural,
     run_animegan,
 )
+from services.math_filters import (
+    aces_filmic_tonemap,
+    flow_aligned_graphite_hatching,
+    generalized_kuwahara_oil,
+    guided_filter_color,
+    laplacian_pyramid_enhance,
+)
 
 UPLOAD_DIR = "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -144,6 +151,77 @@ def _mean_shift_smooth(img_bgr: np.ndarray, sp: int = 12, sr: int = 28) -> np.nd
     return cv2.pyrMeanShiftFiltering(img_bgr, sp=sp, sr=sr)
 
 
+def _kuwahara_oil(img_bgr: np.ndarray, radius: int = 4) -> np.ndarray:
+    """
+    Fast vectorized 4-quadrant Kuwahara filter for authentic painterly oil brushstrokes
+    without harsh emboss/outline artifacts.
+    """
+    img_f = img_bgr.astype(np.float32) / 255.0
+    pad = radius
+    padded = cv2.copyMakeBorder(img_f, pad, pad, pad, pad, cv2.BORDER_REFLECT)
+    padded_sq = padded * padded
+
+    h, w = img_bgr.shape[:2]
+    k = radius + 1
+    area = float(k * k)
+
+    # Compute box sums on padded image; slice each of the 4 quadrants around (y, x)
+    box_mean = cv2.boxFilter(padded, -1, (k, k), normalize=False) / area
+    box_sq = cv2.boxFilter(padded_sq, -1, (k, k), normalize=False) / area
+
+    # Center offsets for the 4 quadrants in the padded+boxFilter coordinate frame
+    r = radius
+    slices = [
+        (slice(0, h), slice(0, w)),          # top-left
+        (slice(0, h), slice(r, r + w)),      # top-right
+        (slice(r, r + h), slice(0, w)),      # bottom-left
+        (slice(r, r + h), slice(r, r + w)),  # bottom-right
+    ]
+
+    means = []
+    vars_ = []
+    for sy, sx in slices:
+        m = box_mean[sy, sx]
+        v = np.maximum(box_sq[sy, sx] - m * m, 0.0)
+        # Luminance-weighted variance across channels
+        v_sum = v[:, :, 0] * 0.114 + v[:, :, 1] * 0.587 + v[:, :, 2] * 0.299
+        means.append(m)
+        vars_.append(v_sum)
+
+    var_stack = np.stack(vars_, axis=0)      # (4, H, W)
+    mean_stack = np.stack(means, axis=0)     # (4, H, W, 3)
+    best_idx = np.argmin(var_stack, axis=0)  # (H, W)
+
+    yy, xx = np.ogrid[:h, :w]
+    out = mean_stack[best_idx, yy, xx]
+    return np.clip(out * 255.0, 0, 255).astype(np.uint8)
+
+
+def _organic_graphite_hatching(shape: tuple[int, int], seed: int = 17) -> np.ndarray:
+    """
+    Generates organic hand-drawn directional graphite pencil strokes (no regular grid)
+    by motion-blurring noise along +42 and -42 degree line kernels.
+    """
+    h, w = shape
+    rng = np.random.default_rng(seed)
+    noise1 = rng.normal(0.5, 0.22, (h, w)).astype(np.float32)
+    noise2 = rng.normal(0.5, 0.22, (h, w)).astype(np.float32)
+
+    ksize = 13
+    k_pos = np.zeros((ksize, ksize), dtype=np.float32)
+    k_neg = np.zeros((ksize, ksize), dtype=np.float32)
+    for i in range(ksize):
+        k_pos[i, i] = 1.0
+        k_neg[i, ksize - 1 - i] = 1.0
+    k_pos /= k_pos.sum()
+    k_neg /= k_neg.sum()
+
+    stroke1 = cv2.filter2D(noise1, -1, k_pos)
+    stroke2 = cv2.filter2D(noise2, -1, k_neg)
+    strokes = np.clip(0.55 * stroke1 + 0.45 * stroke2, 0.0, 1.0)
+    return strokes
+
+
 # ---------------------------------------------------------------------------
 # Individual AI / Multi-Stage Filter Implementations
 # ---------------------------------------------------------------------------
@@ -151,10 +229,10 @@ def _mean_shift_smooth(img_bgr: np.ndarray, sp: int = 12, sr: int = 28) -> np.nd
 def _filter_anime(img: np.ndarray, intensity: float) -> np.ndarray:
     neural = run_animegan(img, variant="face_paint_512_v2")
     if neural is not None:
-        # Blend neural anime result with subtle clean ink reinforcement
-        alpha = 0.65 + 0.35 * intensity  # 0.65 to 1.0
+        # Keep strong neural anime transformation (85% to 100%) instead of diluting with photo
+        alpha = min(1.0, 0.80 + 0.20 * intensity)
         blended = cv2.addWeighted(img, 1.0 - alpha, neural, alpha, 0)
-        blended = _boost_vibrance_and_saturation(blended, sat_scale=1.08 + 0.15 * intensity, val_scale=1.02, val_bias=3.0)
+        blended = _boost_vibrance_and_saturation(blended, sat_scale=1.12 + 0.18 * intensity, val_scale=1.03, val_bias=4.0)
         return blended
 
     # High-craft CV fallback: edge-preserving cel shading + XDoG lineart + anime palette
@@ -170,16 +248,14 @@ def _filter_anime(img: np.ndarray, intensity: float) -> np.ndarray:
 def _filter_cartoon(img: np.ndarray, intensity: float) -> np.ndarray:
     neural = run_animegan(img, variant="paprika")
     if neural is not None:
-        # Quantize slightly for flat comic/cartoon cel blocks + crisp XDoG ink outlines
         cel = _mean_shift_smooth(neural, sp=10, sr=22)
-        base = cv2.addWeighted(neural, 0.45, cel, 0.55, 0)
+        base = cv2.addWeighted(neural, 0.55, cel, 0.45, 0)
+        base = _boost_vibrance_and_saturation(base, sat_scale=1.15 + 0.15 * intensity, val_scale=1.03, val_bias=4.0)
         gray = cv2.cvtColor(cv2.bilateralFilter(img, 7, 50, 50), cv2.COLOR_BGR2GRAY)
         lines = _xdog_edges(gray, sigma=0.9, k=1.65, eps=-0.02, phi=16.0)
         ink = (1.0 - (0.55 + 0.35 * intensity) * (1.0 - lines))[:, :, np.newaxis]
-        cartoon_f = _to_float(base) * ink
-        return cv2.addWeighted(img, max(0.0, 0.2 - 0.2 * intensity), _to_uint8(cartoon_f), min(1.0, 0.8 + 0.2 * intensity), 0)
+        return _to_uint8(_to_float(base) * ink)
 
-    # Fallback: Mean-shift flat cel colors + XDoG clean comic ink lines
     cel = _mean_shift_smooth(img, sp=14, sr=30 + int(intensity * 12))
     cel = _boost_vibrance_and_saturation(cel, sat_scale=1.2 + 0.2 * intensity, val_scale=1.03, val_bias=4.0)
     gray = cv2.cvtColor(cv2.bilateralFilter(img, 9, 60, 60), cv2.COLOR_BGR2GRAY)
@@ -189,42 +265,38 @@ def _filter_cartoon(img: np.ndarray, intensity: float) -> np.ndarray:
 
 
 def _filter_pixar(img: np.ndarray, intensity: float) -> np.ndarray:
-    # 1. Stylized proportions/features via AnimeGANv2 + creamy 3D clay smoothing
-    neural = run_animegan(img, variant="face_paint_512_v2")
-    source = cv2.addWeighted(img, 0.25, neural, 0.75, 0) if neural is not None else img
+    # 1. Halo-free O(N) Guided Filter clay base before & after AnimeGANv2
+    soft_src = guided_filter_color(img, radius=6, eps=0.015)
+    neural = run_animegan(soft_src, variant="face_paint_512_v2")
+    source = cv2.addWeighted(soft_src, 0.20, neural, 0.80, 0) if neural is not None else soft_src
 
-    clay = cv2.edgePreservingFilter(source, flags=1, sigma_s=65, sigma_r=0.38)
-    clay = _boost_vibrance_and_saturation(clay, sat_scale=1.18 + 0.22 * intensity, val_scale=1.04, val_bias=6.0)
+    clay = guided_filter_color(source, radius=7, eps=0.018)
+    clay = _boost_vibrance_and_saturation(clay, sat_scale=1.22 + 0.22 * intensity, val_scale=1.08, val_bias=10.0)
 
-    # 2. Subsurface scattering warmth + 3D specular highlight bloom
     clay_f = _to_float(clay)
-    clay_f = _split_tone(clay_f, shadow_bgr=(0.16, 0.08, 0.14), highlight_bgr=(0.95, 0.92, 1.0), shadow_strength=0.14, highlight_strength=0.16)
+    clay_f = _split_tone(clay_f, shadow_bgr=(0.24, 0.14, 0.18), highlight_bgr=(0.94, 0.94, 1.0), shadow_strength=0.16, highlight_strength=0.18)
 
-    # Soft specular glow on bright regions (gives 3D vinyl/clay sheen)
-    lum = (0.114 * clay_f[:, :, 0] + 0.587 * clay_f[:, :, 1] + 0.299 * clay_f[:, :, 2])
-    spec = np.clip((lum - 0.65) / 0.35, 0.0, 1.0)[:, :, np.newaxis] * clay_f
+    lum = 0.114 * clay_f[:, :, 0] + 0.587 * clay_f[:, :, 1] + 0.299 * clay_f[:, :, 2]
+    spec = np.clip((lum - 0.58) / 0.42, 0.0, 1.0)[:, :, np.newaxis] * clay_f
     spec_blur = cv2.GaussianBlur(spec, (0, 0), 12)
-    clay_f = _screen_blend(clay_f, spec_blur * (0.28 + 0.22 * intensity))
+    clay_f = _screen_blend(clay_f, spec_blur * (0.30 + 0.22 * intensity))
 
-    # 3. 3D Depth-of-Field Bokeh separation using neural subject mask
     mask = get_subject_mask(img)
     if mask is not None:
-        bg_blur = cv2.GaussianBlur(clay_f, (0, 0), 9 + int(intensity * 8))
+        bg_blur = cv2.GaussianBlur(clay_f, (0, 0), 4.5 + intensity * 3.5)
         m3 = mask[:, :, np.newaxis]
         clay_f = clay_f * m3 + bg_blur * (1.0 - m3)
 
-    clay_f = _add_vignette(clay_f, strength=0.22)
+    clay_f = _add_vignette(clay_f, strength=0.18)
     return _to_uint8(clay_f)
 
 
 def _filter_pencil(img: np.ndarray, intensity: float) -> np.ndarray:
-    # Perceptual luminance via LAB L-channel + CLAHE for rich eye/shadow definition
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
     l_chan = lab[:, :, 0]
     clahe = cv2.createCLAHE(clipLimit=1.8, tileGridSize=(8, 8))
     gray = clahe.apply(l_chan)
 
-    # Multi-scale dodge blend: fine contour detail + broad shading
     inv = 255 - gray
     blur_fine = cv2.GaussianBlur(inv, (0, 0), 3.0)
     blur_broad = cv2.GaussianBlur(inv, (0, 0), 12.0 + intensity * 16.0)
@@ -233,65 +305,50 @@ def _filter_pencil(img: np.ndarray, intensity: float) -> np.ndarray:
     sketch_broad = cv2.divide(gray, 255 - blur_broad, scale=256).astype(np.float32) / 255.0
     sketch = 0.45 * sketch_fine + 0.55 * sketch_broad
 
-    # Procedural diagonal graphite hatching modulated by shadow depth
+    # Structure-Tensor-aligned curved graphite strokes following local contours
     h, w = gray.shape
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    hatch1 = 0.5 + 0.5 * np.sin((xx + yy) * 1.15)
-    hatch2 = 0.5 + 0.5 * np.sin((xx - yy) * 1.15)
-    hatch = 0.5 * hatch1 + 0.5 * hatch2
-    shadow_weight = np.clip((0.72 - (gray.astype(np.float32) / 255.0)) / 0.72, 0.0, 1.0)
-    hatch_effect = 1.0 - (0.18 + 0.16 * intensity) * shadow_weight * (1.0 - hatch)
+    strokes = flow_aligned_graphite_hatching(gray)
+    shadow_weight = np.clip((0.68 - (gray.astype(np.float32) / 255.0)) / 0.68, 0.0, 1.0)
+    hatch_effect = 1.0 - (0.26 + 0.18 * intensity) * shadow_weight * (1.0 - strokes)
 
-    # Cold-press paper grain + deep charcoal contrast curve
-    paper = _procedural_grain((h, w), strength=0.03, seed=7)[:, :, 0]
+    paper = _procedural_grain((h, w), strength=0.025, seed=7)[:, :, 0]
     combined = np.clip(sketch * hatch_effect + paper, 0.0, 1.0)
     combined = _filmic_s_curve(combined[:, :, np.newaxis], strength=4.2 + 1.8 * intensity)[:, :, 0]
 
-    # Slight warm graphite paper tint
     out = np.stack([combined * 0.96, combined * 0.98, combined], axis=-1)
     return _to_uint8(out)
 
 
 def _filter_watercolor(img: np.ndarray, intensity: float) -> np.ndarray:
-    # 1. Pigment pooling via mean-shift + edge-preserving wash
     wash = _mean_shift_smooth(img, sp=12, sr=26)
-    wash = cv2.edgePreservingFilter(wash, flags=1, sigma_s=50, sigma_r=0.35)
+    wash = guided_filter_color(wash, radius=5, eps=0.014)
     wash = _boost_vibrance_and_saturation(wash, sat_scale=1.18 + 0.22 * intensity, val_scale=1.06, val_bias=6.0)
 
-    # 2. Wet-edge pigment granulation (darken boundaries of paint pools slightly)
     wash_f = _to_float(wash)
     gray_wash = cv2.cvtColor(wash, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
-    gx = cv2.Sobel(gray_wash, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(gray_wash, cv2.CV_32F, 0, 1, ksize=3)
-    grad = np.clip(np.sqrt(gx * gx + gy * gy) * 2.5, 0.0, 1.0)[:, :, np.newaxis]
-    wash_f = wash_f * (1.0 - (0.22 + 0.15 * intensity) * grad)
+    gx = cv2.Scharr(gray_wash, cv2.CV_32F, 1, 0) / 16.0
+    gy = cv2.Scharr(gray_wash, cv2.CV_32F, 0, 1) / 16.0
+    grad = np.clip(np.sqrt(gx * gx + gy * gy) * 2.2, 0.0, 1.0)[:, :, np.newaxis]
+    wash_f = wash_f * (1.0 - (0.18 + 0.12 * intensity) * grad)
 
-    # 3. Delicate ink-wash contour + cold-press paper grain
     edges = _xdog_edges(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), sigma=1.1, k=1.6, eps=-0.02, phi=10.0)[:, :, np.newaxis]
-    wash_f = wash_f * (1.0 - 0.18 * (1.0 - edges))
+    wash_f = wash_f * (1.0 - 0.16 * (1.0 - edges))
     grain = _procedural_grain(img.shape[:2], strength=0.025, seed=19)
     wash_f = np.clip(wash_f + grain, 0.0, 1.0)
     return _to_uint8(wash_f)
 
 
 def _filter_oil(img: np.ndarray, intensity: float) -> np.ndarray:
-    # 1. Thick painterly color blocks
-    paint = _mean_shift_smooth(img, sp=14, sr=32)
-    paint = cv2.stylization(paint, sigma_s=45 + int(intensity * 35), sigma_r=0.35 + 0.2 * intensity)
-    paint = _boost_vibrance_and_saturation(paint, sat_scale=1.15 + 0.18 * intensity, val_scale=1.02, val_bias=2.0)
+    # 8-Sector Generalized Kuwahara + Structure-Tensor tangential flow smoothing
+    radius = 4 + int(intensity * 3)  # 4 to 7
+    paint = generalized_kuwahara_oil(img, radius=radius, q=8.0)
+    paint = _boost_vibrance_and_saturation(paint, sat_scale=1.16 + 0.18 * intensity, val_scale=1.02, val_bias=3.0)
 
-    # 2. Impasto brushstroke relief (directional emboss in luminance)
     paint_f = _to_float(paint)
-    gray = cv2.cvtColor(paint, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
-    dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-    dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
-    impasto = np.clip((dx + dy) * (0.28 + 0.25 * intensity), -0.15, 0.15)[:, :, np.newaxis]
-
-    # 3. Subtle woven canvas texture
     h, w = img.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    canvas = (np.sin(xx * 1.4) * np.sin(yy * 1.4)) * 0.022
-    paint_f = np.clip(paint_f + impasto + canvas[:, :, np.newaxis], 0.0, 1.0)
+    canvas = (np.sin(xx * 1.3) * np.sin(yy * 1.3)) * 0.016
+    paint_f = np.clip(paint_f + canvas[:, :, np.newaxis], 0.0, 1.0)
     return _to_uint8(paint_f)
 
 
@@ -328,17 +385,17 @@ def _filter_cyberpunk(img: np.ndarray, intensity: float) -> np.ndarray:
 
 def _filter_cinematic(img: np.ndarray, intensity: float) -> np.ndarray:
     img_f = _to_float(img)
-    # 1. Filmic S-curve with rich matte blacks
-    graded = _filmic_s_curve(img_f, strength=4.5 + 1.5 * intensity, matte_lift=0.04)
+    # 1. ACES Filmic Tone Mapping + subtle matte lift
+    graded = aces_filmic_tonemap(img_f, exposure=1.05 + 0.15 * intensity)
+    graded = np.clip(graded * 0.96 + 0.03, 0.0, 1.0)
     # 2. Hollywood Teal & Orange split-toning
     graded = _split_tone(
         graded,
-        shadow_bgr=(0.42, 0.34, 0.08),   # Cool cinematic teal in BGR
-        highlight_bgr=(0.24, 0.62, 0.95), # Warm golden amber in BGR
+        shadow_bgr=(0.42, 0.34, 0.08),
+        highlight_bgr=(0.24, 0.62, 0.95),
         shadow_strength=0.28 + 0.22 * intensity,
         highlight_strength=0.24 + 0.20 * intensity,
     )
-    # 3. Subtle highlight halation + 35mm grain + vignette
     lum = 0.114 * graded[:, :, 0] + 0.587 * graded[:, :, 1] + 0.299 * graded[:, :, 2]
     bright = np.clip((lum - 0.72) / 0.28, 0.0, 1.0)[:, :, np.newaxis] * graded
     halation = cv2.GaussianBlur(bright, (0, 0), 10)
@@ -401,17 +458,13 @@ def _filter_neon(img: np.ndarray, intensity: float) -> np.ndarray:
 
 
 def _filter_sharpen(img: np.ndarray, intensity: float) -> np.ndarray:
-    # Halo-free LAB L-channel unsharp mask with edge thresholding
-    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
-    l_f = lab[:, :, 0].astype(np.float32)
-    blurred = cv2.GaussianBlur(l_f, (0, 0), 1.4)
-    detail = l_f - blurred
-    # Suppress tiny sensor noise (< 2.5 levels) while sharpening real edges
-    mask = np.clip((np.abs(detail) - 2.0) / 6.0, 0.0, 1.0)
-    amount = 0.8 + 1.4 * intensity
-    l_sharp = np.clip(l_f + detail * mask * amount, 0, 255).astype(np.uint8)
-    lab[:, :, 0] = l_sharp
-    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    # 3-Level Laplacian Pyramid detail reconstruction with noise coring
+    return laplacian_pyramid_enhance(
+        img,
+        fine_gain=1.25 + 0.65 * intensity,
+        mid_gain=1.10 + 0.25 * intensity,
+        noise_floor=0.012,
+    )
 
 
 def _filter_denoise(img: np.ndarray, intensity: float) -> np.ndarray:
@@ -424,16 +477,25 @@ def _filter_denoise(img: np.ndarray, intensity: float) -> np.ndarray:
     cr_clean = cv2.fastNlMeansDenoising(cr, None, h=h_chroma, templateWindowSize=7, searchWindowSize=21)
     cb_clean = cv2.fastNlMeansDenoising(cb, None, h=h_chroma, templateWindowSize=7, searchWindowSize=21)
     denoised = cv2.cvtColor(cv2.merge([y_clean, cr_clean, cb_clean]), cv2.COLOR_YCrCb2BGR)
-    # Subtle detail recovery on edges
-    return _filter_sharpen(denoised, intensity=0.25)
+    return laplacian_pyramid_enhance(denoised, fine_gain=1.2, mid_gain=1.08, noise_floor=0.015)
 
 
 def _filter_upscale(img: np.ndarray, intensity: float) -> np.ndarray:
     h, w = img.shape[:2]
     upscaled = cv2.resize(img, (int(w * 2), int(h * 2)), interpolation=cv2.INTER_LANCZOS4)
-    # Frequency-aware detail reconstruction + gentle local contrast
-    enhanced = _filter_sharpen(upscaled, intensity=0.45 + 0.35 * intensity)
-    return enhanced
+    # Anti-ringing Guided Filter pass + 3-Level Laplacian Pyramid multi-scale detail reconstruction
+    clean = guided_filter_color(upscaled, radius=2, eps=0.004)
+    lab = cv2.cvtColor(clean, cv2.COLOR_BGR2LAB)
+    l_chan, a_chan, b_chan = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=1.2 + 0.5 * intensity, tileGridSize=(8, 8))
+    l_chan = clahe.apply(l_chan)
+    reconstructed = cv2.cvtColor(cv2.merge((l_chan, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+    return laplacian_pyramid_enhance(
+        reconstructed,
+        fine_gain=1.35 + 0.45 * intensity,
+        mid_gain=1.18 + 0.20 * intensity,
+        noise_floor=0.010,
+    )
 
 
 def _filter_face_enhance(img: np.ndarray, intensity: float) -> np.ndarray:
@@ -446,33 +508,48 @@ def _filter_face_enhance(img: np.ndarray, intensity: float) -> np.ndarray:
     # Restrict/prioritize detected face regions if a face is found, otherwise use skin mask softly
     cascade = _get_face_cascade()
     face_box_mask = np.zeros(img.shape[:2], dtype=np.float32)
+    eye_mask = np.zeros(img.shape[:2], dtype=np.float32)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     if cascade is not None:
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         faces = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(40, 40))
+        eye_cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_eye.xml")
+        eye_cascade = cv2.CascadeClassifier(eye_cascade_path) if os.path.exists(eye_cascade_path) else None
         for (x, y, fw, fh) in faces:
             pad_w, pad_h = int(fw * 0.2), int(fh * 0.25)
             x1, y1 = max(0, x - pad_w), max(0, y - pad_h)
             x2, y2 = min(img.shape[1], x + fw + pad_w), min(img.shape[0], y + fh + pad_h)
             face_box_mask[y1:y2, x1:x2] = 1.0
+            if eye_cascade is not None:
+                eyes = eye_cascade.detectMultiScale(gray[y:y + fh, x:x + fw], scaleFactor=1.1, minNeighbors=5, minSize=(16, 16))
+                for (ex, ey, ew, eh) in eyes:
+                    eye_mask[y + ey:y + ey + eh, x + ex:x + ex + ew] = 1.0
 
     if np.any(face_box_mask > 0):
         skin_mask = skin_mask * face_box_mask
 
-    # Exclude high-contrast edges (eyes, eyebrows, lips, nostrils) from smoothing!
-    gray_f = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+    # Exclude eyes & high-contrast facial edges from smoothing
+    gray_f = gray.astype(np.float32) / 255.0
     gx = cv2.Sobel(gray_f, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(gray_f, cv2.CV_32F, 0, 1, ksize=3)
     edge_preserve = 1.0 - np.clip(np.sqrt(gx * gx + gy * gy) * 4.0, 0.0, 1.0)
-    smooth_mask = cv2.GaussianBlur(skin_mask * edge_preserve, (15, 15), 0)[:, :, np.newaxis]
+    smooth_mask = cv2.GaussianBlur(skin_mask * edge_preserve * (1.0 - eye_mask), (15, 15), 0)[:, :, np.newaxis]
 
-    # 2. Smooth skin only, keep eyes/hair/features sharp
-    smoothed = cv2.bilateralFilter(img, d=11, sigmaColor=45 + int(intensity * 30), sigmaSpace=45)
-    blend_strength = 0.55 + 0.35 * intensity
-    portrait_f = _to_float(img) * (1.0 - smooth_mask * blend_strength) + _to_float(smoothed) * (smooth_mask * blend_strength)
+    # 2. Frequency Separation: smooth mid-frequency blemishes while preserving subtle natural skin texture
+    img_f = _to_float(img)
+    low_freq = _to_float(cv2.bilateralFilter(img, d=11, sigmaColor=45 + int(intensity * 30), sigmaSpace=45))
+    high_freq = img_f - _to_float(cv2.GaussianBlur(img, (0, 0), 1.8))
+    skin_airbrushed = np.clip(low_freq + high_freq * 0.35, 0.0, 1.0)
+
+    blend_strength = 0.6 + 0.35 * intensity
+    portrait_f = img_f * (1.0 - smooth_mask * blend_strength) + skin_airbrushed * (smooth_mask * blend_strength)
     portrait = _to_uint8(portrait_f)
 
-    # 3. Micro-sharpen features (eyes/hair) + warm portrait vibrance
-    portrait = _filter_sharpen(portrait, intensity=0.35 + 0.2 * intensity)
+    # 3. Micro-sharpen features (with extra clarity on detected eyes) + warm portrait vibrance
+    portrait = _filter_sharpen(portrait, intensity=0.40 + 0.25 * intensity)
+    if np.any(eye_mask > 0):
+        eye_sharp = _filter_sharpen(portrait, intensity=0.9)
+        em = cv2.GaussianBlur(eye_mask, (9, 9), 0)[:, :, np.newaxis]
+        portrait = _to_uint8(_to_float(portrait) * (1.0 - em * 0.6) + _to_float(eye_sharp) * (em * 0.6))
     portrait = _boost_vibrance_and_saturation(portrait, sat_scale=1.08, val_scale=1.03, val_bias=4.0)
     return portrait
 

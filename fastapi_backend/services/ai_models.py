@@ -205,7 +205,11 @@ def get_subject_mask(img_bgr: np.ndarray) -> Optional[np.ndarray]:
             pred = np.zeros_like(pred)
 
         mask = cv2.resize(pred.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
-        mask = cv2.GaussianBlur(mask, (7, 7), 0)
+        # Guided-filter alpha matting snaps the 320x320 saliency mask to full-res edges & hair strands
+        from services.math_filters import guided_filter_gray
+
+        guide = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+        mask = guided_filter_gray(guide, mask, radius=8, eps=1e-4)
         return np.clip(mask, 0.0, 1.0)
     except Exception as exc:
         logger.warning("Subject mask inference failed: %s", exc)
