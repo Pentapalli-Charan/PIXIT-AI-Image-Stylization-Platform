@@ -20,23 +20,29 @@ def map_prompt_to_style(prompt: str, default_style: str) -> str:
     if not prompt:
         return default_style
     p_lower = prompt.lower()
-    if "cyberpunk" in p_lower or "neon" in p_lower:
+    if "cyberpunk" in p_lower:
         return "cyberpunk"
+    elif "neon" in p_lower or "glow" in p_lower:
+        return "neon"
     elif "pixar" in p_lower or "clay" in p_lower or "3d" in p_lower:
         return "pixar"
-    elif "anime" in p_lower or "manga" in p_lower:
+    elif "anime" in p_lower or "manga" in p_lower or "ghibli" in p_lower:
         return "anime"
+    elif "cartoon" in p_lower or "comic" in p_lower or "toon" in p_lower:
+        return "cartoon"
     elif "sketch" in p_lower or "pencil" in p_lower or "drawing" in p_lower:
         return "pencil"
     elif "watercolor" in p_lower or "paint" in p_lower:
         return "watercolor"
     elif "oil" in p_lower:
         return "oil"
+    elif "vintage" in p_lower or "retro" in p_lower or "film" in p_lower or "sepia" in p_lower:
+        return "vintage"
     elif "cinematic" in p_lower or "movie" in p_lower or "dramatic" in p_lower:
         return "cinematic"
     elif "enhance" in p_lower or "hd" in p_lower:
         return "enhance"
-    elif "sharpen" in p_lower:
+    elif "sharpen" in p_lower or "crisp" in p_lower:
         return "sharpen"
     elif "denoise" in p_lower or "noise" in p_lower:
         return "denoise"
@@ -44,7 +50,7 @@ def map_prompt_to_style(prompt: str, default_style: str) -> str:
         return "upscale"
     elif "face" in p_lower or "portrait" in p_lower or "smooth" in p_lower:
         return "face_enhance"
-    elif "bg" in p_lower or "background" in p_lower or "remove" in p_lower:
+    elif "bg" in p_lower or "background" in p_lower or "remove" in p_lower or "cutout" in p_lower:
         return "background_removal"
     return default_style
 
